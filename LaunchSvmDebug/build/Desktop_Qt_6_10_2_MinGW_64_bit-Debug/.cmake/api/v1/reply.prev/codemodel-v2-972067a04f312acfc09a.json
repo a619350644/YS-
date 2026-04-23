@@ -1,0 +1,79 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-Debug-d4ba8e66a27399ea35b8.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.16"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "LaunchSvmDebug",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "LaunchSvmDebug::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-LaunchSvmDebug-Debug-94321d6dc333ad219157.json",
+					"name" : "LaunchSvmDebug",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "LaunchSvmDebug_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-LaunchSvmDebug_autogen-Debug-89a3a6c7c39c99ce3d41.json",
+					"name" : "LaunchSvmDebug_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "LaunchSvmDebug_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-LaunchSvmDebug_autogen_timestamp_deps-Debug-c124b20c9e19cd7e7ea3.json",
+					"name" : "LaunchSvmDebug_autogen_timestamp_deps",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug",
+		"source" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 7
+	}
+}

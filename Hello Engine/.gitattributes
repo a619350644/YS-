@@ -1,0 +1,2 @@
+*.dbg filter=lfs diff=lfs merge=lfs -text
+bin/cheatengine-i386.dbg filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,459 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║              CE First Scan 特征暴露分析 — 完整防护清单                       ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+【已加密保护的特征】✓
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. 扫描结果数据内容
+   ├─ ADDRESSES.FIRST/TMP 文件内容
+   │  状态: ✓ XOR 加密 (TXorFileStream)
+   │
+   ├─ MEMORY.FIRST/TMP 文件内容
+   │  状态: ✓ XOR 加密 (TXorFileStream)
+   │
+   └─ 线程临时文件 (ADDRESSES/MEMORY-ThreadID.TMP)
+      状态: ✓ XOR 加密 (TXorFileStream)
+
+
+【未加密但依然暴露的特征】⚠️
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. 文件名特征 ⚠️ 高危 (★★★★★)
+
+   明确暴露文件:
+   ├─ ADDRESSES.FIRST       ← 100% 标识 First Scan 已完成
+   ├─ MEMORY.FIRST          ← 100% 标识 First Scan 已完成
+   ├─ ADDRESSES.TMP         ← 标识正在进行扫描
+   ├─ MEMORY.TMP            ← 标识正在进行扫描
+   ├─ ADDRESSES.UNDO        ← 内部恢复机制暴露
+   ├─ MEMORY.UNDO           ← 撤销堆栈暴露
+   ├─ ADDRESSES-[PID].TMP   ← 线程 ID 暴露
+   ├─ MEMORY-[PID].TMP      ← 线程 ID 暴露
+   ├─ ADDRESSES.[name]      ← 已保存的扫描特征
+   ├─ MEMORY.[name]         ← 已保存的扫描特征
+   └─ ADDRESSES.TMP.FILETEST ← 测试/调试文件
+
+   风险: 即使内容加密，文件名本身 100% 暴露身份
+   检测工具: dir, ls, FindFirstFile, 文件浏览器, 反作弊系统
+
+
+2. 文件对的存在 ⚠️ 高危 (★★★★★)
+
+   指纹特征:
+   ├─ ADDRESSES.* 和 MEMORY.* 同时存在
+   │  → 表明是内存扫描工具 (CE/Cheat Engine)
+   │
+   ├─ 文件大小不对称
+   │  MEMORY.* >> ADDRESSES.*  (通常 1000:1)
+   │  → 典型的 CE 模式
+   │
+   ├─ 成对出现和消失
+   │  创建: ADDRESSES.TMP + MEMORY.TMP
+   │  完成: ADDRESSES.FIRST + MEMORY.FIRST
+   │  → 操作逻辑暴露
+   │
+   └─ 命名一致性
+      ADDRESSES.[X] 与 MEMORY.[X] 对应
+      → 同一次扫描的痕迹
+
+   风险: 即使改名，成对文件的关系仍可识别
+   检测方式: 目录遍历 + 启发式匹配
+
+
+3. 目录结构特征 ⚠️ 中高危 (★★★★☆)
+
+   当前实现:
+   └─ ScanResultFolder/
+      ├─ ADDRESSES.TMP
+      ├─ MEMORY.TMP
+      ├─ ADDRESSES.FIRST
+      ├─ MEMORY.FIRST
+      ├─ ADDRESSES.UNDO
+      ├─ MEMORY.UNDO
+      └─ ADDRESSES.[saved_name]
+         MEMORY.[saved_name]
+
+   识别特征:
+   • 目录中包含明确的 CE 命名文件
+   • .TMP 和 .FIRST 后缀表明版本管理
+   • .UNDO 文件表明支持撤销操作
+   • 规则性的文件对
+
+   风险: 整个目录结构就是 CE 的指纹
+   检测方式: 递归扫描 + 模式匹配
+
+
+4. 文件操作序列特征 ⚠️ 中高危 (★★★★☆)
+
+   操作流程 (可被 API Hook 捕获):
+
+   Step 1 - 初始化:
+     CreateFile("ADDRESSES.TMP", fmCreate)
+     CreateFile("MEMORY.TMP", fmCreate)
+     ↓ 表明: 开始 First Scan
+
+   Step 2 - 填充:
+     WriteFile("MEMORY.TMP", [data])
+     WriteFile("ADDRESSES.TMP", [data])
+     ↓ 持续: 扫描进行中，可监控进度
+
+   Step 3 - 完成 (First Scan 特有):
+     RenameFile("ADDRESSES.TMP", "ADDRESSES.FIRST")
+     RenameFile("MEMORY.TMP", "MEMORY.FIRST")
+     ↓ 表明: ✓ 100% 识别 First Scan 完成
+
+   Step 4 - 后续扫描:
+     CreateFile("ADDRESSES.TMP", fmOpenWrite)
+     CreateFile("MEMORY.TMP", fmOpenWrite)
+     ↓ 表明: 开始精化扫描，.FIRST 作为参考
+
+   风险: 整个操作流程可被完整记录
+   检测方式: Win32 API Hook, 文件监控驱动
+
+
+5. 临时目录位置 ⚠️ 中危 (★★★☆☆)
+
+   典型位置:
+   ├─ Windows: C:\Users\[User]\AppData\Local\Temp\
+   ├─ Linux:   /tmp/ 或 ~/.cache/
+   └─ Mac:     /var/folders/ 或 ~/Library/Caches/
+
+   识别特征:
+   • 目录访问模式 (获取临时目录)
+   • ScanResultFolder 名称可能包含 "CE", "Cheat" 等标识
+   • 创建时刻关联 (启动时创建, 结束时删除)
+
+   风险: 中等 (需要目录扫描)
+   检测方式: 监控 Temp 目录创建新文件夹
+
+
+6. 文件大小统计特征 ⚠️ 低-中危 (★★★☆☆)
+
+   信息泄露:
+   ├─ ADDRESSES.FIRST 大小
+   │  = 找到的地址数 × (8字节地址 + 数据大小)
+   │  ├─ 1 KB    → ~64-128 个地址
+   │  ├─ 100 KB  → ~6000+ 个地址
+   │  └─ 10 MB   → ~600K+ 个地址
+   │
+   ├─ MEMORY.FIRST 大小
+   │  = 初始内存快照大小
+   │  ├─ 100 MB  → 扫描了 ~100MB 范围
+   │  ├─ 1 GB    → 扫描了 ~1GB 范围
+   │  └─ 4 GB    → 全内存扫描
+   │
+   └─ 两文件大小比
+      = 数据密度 / 地址数
+      可推断目标数据类型
+
+   风险: 低-中 (需专门分析)
+   检测方式: 启发式统计分析
+
+
+7. 进程行为特征 ⚠️ 中高危 (★★★★☆)
+
+   内存特征:
+   ├─ 初始扫描时内存爆增
+   │  分配大缓冲区存储内存快照
+   │  可被内存监控工具检测
+   │
+   └─ 扫描结束后立即释放
+      操作时间过于规则
+
+   CPU 特征:
+   ├─ 多线程 CPU 使用率尖峰
+   ├─ 线程池活动 (TScanner 线程)
+   ├─ 持续 1-300 秒
+   └─ 可被性能监控工具检测
+
+   I/O 特征:
+   ├─ 高频 WriteFile / ReadFile 调用
+   ├─ 涉及特定目录 (ScanResultFolder)
+   ├─ I/O 吞吐量尖峰 (可达 100MB/s)
+   ├─ 可被磁盘监控工具检测
+   └─ 反作弊可以通过 Hook WriteFile 检测
+
+   风险: 中-高 (运行时监控可检测)
+   检测方式: ETW (Event Tracing for Windows), API Hook
+
+
+8. 时间戳特征 ⚠️ 低危 (★★☆☆☆)
+
+   相关性:
+   ├─ ADDRESSES.FIRST 与 MEMORY.FIRST 创建时间接近
+   │  差异 < 1 秒表明同一操作
+   │
+   ├─ 文件大小与创建时间的关系
+   │  大文件用时短 → 可能是内存转储
+   │
+   └─ 修改时间 vs 创建时间
+      通常相同 (创建后立即重命名)
+
+   风险: 低 (需专业取证)
+   检测方式: 文件时间戳分析
+
+
+【风险等级排序】(从高到低)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. ★★★★★ 文件名 ".FIRST" 后缀
+   识别率: 100%
+   对策: 文件名混淆或使用虚拟文件系统
+
+2. ★★★★★ 文件对 (ADDRESSES/MEMORY) 存在
+   识别率: 99%
+   对策: 完全改变文件命名方案
+
+3. ★★★★☆ 文件操作序列 (TMP → FIRST 重命名)
+   识别率: 高
+   对策: 隐藏重命名操作或使用单一文件
+
+4. ★★★★☆ 目录中的文件结构
+   识别率: 高
+   对策: 隐藏目录或使用内存虚拟文件
+
+5. ★★★★☆ 进程 I/O 行为模式
+   识别率: 中-高
+   对策: 内核模式 API Hook 或低调扫描
+
+6. ★★★☆☆ 文件大小统计
+   识别率: 中
+   对策: 文件数据填充
+
+7. ★★★☆☆ 临时目录位置
+   识别率: 中
+   对策: 隐藏属性或自定义位置
+
+8. ★★☆☆☆ 时间戳关联
+   识别率: 低
+   对策: 随机化时间戳
+
+
+【推荐防护方案】按优先级
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[优先级 1] 文件名混淆 (立即实施)
+────────────────────────────────────────────────────────────
+当前:   ADDRESSES.FIRST, MEMORY.FIRST
+改为:   ~a_scan_001.tmp, ~m_scan_001.tmp
+或:     system32.log, kernel32.bin
+或:     .cache_addr, .cache_mem
+
+实现位置: SaveFirstScan.pas, memscan.pas
+代码改动: 修改字符串常量 + 参数化文件名
+难度: ★☆☆☆☆ (1 小时)
+效果: 躲过简单的字符串匹配
+
+
+[优先级 2] 内存虚拟文件系统 (强烈推荐)
+────────────────────────────────────────────────────────────
+实现概念:
+  ├─ 创建内存中的虚拟文件结构
+  ├─ 所有扫描数据先存在内存
+  ├─ 需要时才选择写入磁盘
+  ├─ UI 显示数据时从内存读取
+  └─ 扫描完成后清除或加密保存
+
+技术方案:
+  1. 创建 TMemoryFileStream 类 (内存流)
+  2. 替换 TXorFileStream 的部分调用
+  3. 在 SaveFirstScan 时才写入实际文件
+  4. 支持选择加密或删除
+
+难度: ★★★★☆ (3-5 天)
+效果: 完全隐藏磁盘痕迹
+有效期: 长期 (难以检测)
+
+
+[优先级 3] API Hook 隐藏操作 (需要 DBK)
+────────────────────────────────────────────────────────────
+隐藏目标:
+  ├─ CreateFileA/W (隐藏 .TMP/.FIRST 创建)
+  ├─ WriteFile (隐藏大量写入)
+  ├─ RenameFile (隐藏重命名操作)
+  ├─ DeleteFile (隐藏删除操作)
+  └─ FindFirstFile (隐藏目录列表)
+
+实现位置: DBK32functions.pas (通过驱动 Hook)
+难度: ★★★★★ (5-10 天, 需要驱动编程)
+效果: 进程内操作对外完全隐形
+有效期: 长期
+
+
+[优先级 4] 隐藏属性设置 (快速实施)
+────────────────────────────────────────────────────────────
+代码:
+  SetFileAttributes(filename, FILE_ATTRIBUTE_HIDDEN)
+
+位置: SaveFirstScan.pas (创建文件后)
+难度: ★☆☆☆☆ (30 分钟)
+效果: 隐藏默认文件浏览器中的文件
+限制: 可以通过"显示隐藏文件"查看
+
+
+【最小化防护方案 (可立即实施)】
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+实现步骤:
+
+1. 修改 memscan.pas 中的文件名常量:
+
+   const
+     ADDR_TMP_PREFIX = '~a_';
+     MEM_TMP_PREFIX = '~m_';
+     ADDR_FIRST_PREFIX = '~a_';
+     MEM_FIRST_PREFIX = '~m_';
+     FILE_SUFFIX = '.bin';
+
+   然后全局替换:
+   'ADDRESSES.TMP' → ADDR_TMP_PREFIX + RandomStr + FILE_SUFFIX
+   'MEMORY.TMP'    → MEM_TMP_PREFIX + RandomStr + FILE_SUFFIX
+   'ADDRESSES.FIRST' → ADDR_FIRST_PREFIX + RandomStr + FILE_SUFFIX
+   'MEMORY.FIRST'  → MEM_FIRST_PREFIX + RandomStr + FILE_SUFFIX
+
+   时间: 1 小时
+   效果: 防止字符串搜索识别
+
+
+2. 添加隐藏属性代码:
+
+   在 SaveFirstScan.pas 中:
+
+   procedure SetFileHidden(const filename: string);
+   begin
+     {$ifdef windows}
+     SetFileAttributes(PChar(filename), FILE_ATTRIBUTE_HIDDEN);
+     {$endif}
+   end;
+
+   在创建文件后调用:
+   SetFileHidden(NewAddressFile.FileName);
+   SetFileHidden(NewMemoryFile.FileName);
+
+   时间: 30 分钟
+   效果: 隐藏默认视图中的文件
+
+
+3. 使用随机后缀:
+
+   改变文件名生成:
+
+   function GenerateRandomFileName(prefix: string): string;
+   var
+     i: integer;
+     chars: string = 'ABCDEF0123456789';
+   begin
+     Result := prefix;
+     for i := 0 to 7 do
+       Result += chars[Random(Length(chars)) + 1];
+     Result += '.bin';
+   end;
+
+   时间: 1 小时
+   效果: 每次扫描文件名都不同
+
+
+总时间: 2.5 小时
+整体效果: 中等 (可躲过简单检测)
+
+
+【长期方案 - 内存虚拟文件系统】
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+设计概念:
+
+1. 创建 TMemoryFileStream 类 (替代 TXorFileStream 的部分功能):
+
+   type
+     TMemoryFile = record
+       Name: string;
+       Data: array of byte;
+       Position: int64;
+       Size: int64;
+     end;
+
+     TMemoryFileSystem = class
+     private
+       FFiles: array of TMemoryFile;
+     public
+       function CreateFile(const Name: string): pointer;
+       function OpenFile(const Name: string): pointer;
+       procedure WriteFile(p: pointer; const Buffer; Count: integer);
+       procedure ReadFile(p: pointer; var Buffer; Count: integer);
+       procedure DeleteFile(const Name: string);
+       function FileExists(const Name: string): boolean;
+     end;
+
+2. 扫描流程改为:
+
+   // 临时存储在内存中
+   memFile := MemFileSystem.CreateFile('temp_addresses');
+   // 扫描时写入内存
+   MemFileSystem.WriteFile(memFile, [data]);
+   // 完成后选择:
+   // 选项 A: 写入磁盘并加密
+   FlushToDisk(memFile, 'random_name.bin', ENCRYPT_XOR);
+   // 选项 B: 保存在内存中供 UI 使用
+   // 选项 C: 直接删除 (不保存)
+
+
+3. UI 显示流程:
+   ├─ 从内存文件系统读取数据
+   ├─ 无需访问磁盘
+   ├─ 显示完成后可选择清除或保存
+   └─ 用户主动保存时才写入磁盘
+
+
+优点:
+  ✓ 完全隐藏磁盘痕迹 (除非用户主动保存)
+  ✓ 自动加密保存
+  ✓ 极难被反作弊检测
+  ✓ 性能优化 (内存速度 >> 磁盘)
+
+实现时间: 3-5 天
+代码工作量: ~2000 行
+
+
+【当前状态总结】
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ 已做: 内容加密 (XOR)
+  └─ 无法通过文件内容识别数据
+
+✗ 未做: 文件名隐藏
+  └─ ".FIRST" 名字本身就是 100% 特征
+
+✗ 未做: 文件对隐藏
+  └─ ADDRESSES + MEMORY 同时存在即可识别
+
+✗ 未做: 目录结构隐藏
+  └─ 整个目录都是 CE 指纹
+
+✗ 未做: 操作流程隐藏
+  └─ 创建→写入→重命名 的序列可被完整捕获
+
+✗ 未做: 行为痕迹隐藏
+  └─ I/O 尖峰、内存跳变、CPU 使用仍可被检测
+
+
+【建议行动方案】
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+立即做 (今天):
+  1. 文件名随机化    [1 小时]
+  2. 隐藏属性        [30 分钟]
+
+本周做 (3-5 天):
+  3. 内存虚拟文件系统 [3-5 天]
+
+后续优化 (需要):
+  4. API Hook (DBK)   [5-10 天, 可选]
+
+
+════════════════════════════════════════════════════════════════════════════════
+关键结论:
+  当前 XOR 加密只保护了内容，不足以隐藏 First Scan 的使用。
+  文件名 ".FIRST" 是 100% 的识别特征，必须优先处理。
+  建议实施多层防护: 文件名 → 隐藏属性 → 虚拟文件系统 → API Hook
+════════════════════════════════════════════════════════════════════════════════

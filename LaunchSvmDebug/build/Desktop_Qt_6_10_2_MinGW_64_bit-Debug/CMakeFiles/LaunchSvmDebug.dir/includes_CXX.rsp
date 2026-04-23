@@ -1,0 +1,1 @@
+-I"C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/LaunchSvmDebug_autogen/include" -isystem C:/Qt/6.10.2/mingw_64/include/QtCore -isystem C:/Qt/6.10.2/mingw_64/include -isystem "C:/Qt/6.10.2/mingw_64/mkspecs/win32-g++" -isystem C:/Qt/6.10.2/mingw_64/include/QtWidgets -isystem C:/Qt/6.10.2/mingw_64/include/QtGui

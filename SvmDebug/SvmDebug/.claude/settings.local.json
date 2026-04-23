@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git checkout:*)",
+      "Bash(find /d/工具/cheat-engine-7.5 -iname *HvBatchRead*)",
+      "Bash(find /c/Users/yejinzhao/source/repos/SvmDebug -iname *HvBatchRead*)"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+First log message: 2026/4/2
+TAutoSizeCtrlData.FixControlProperties :TCECheckBox a=akTop old=:TEdit new=nil
+Exception Failed starting the process watcher
+  Stack trace:
+  $0000000000520975  FORMCREATE,  line 367 of frmProcessWatcherUnit.pas
+  $000000000046522E  DOCREATE,  line 921 of include/customform.inc
+  $000000000046320E  AFTERCONSTRUCTION,  line 77 of include/customform.inc
+  $00000000009D74B7  CREATE,  line 48 of betterControls/newform.pas
+  $0000000000503FD3  LOADSETTINGSFROMREGISTRY,  line 983 of MainUnit2.pas
+  $0000000000404290  HANDLEPARAMETERS,  line 231 of cheatengine.lpr
+  $000000000040496C  main,  line 404 of cheatengine.lpr
+  $00000000004049D6
+  $000000000041AB80
+  $0000000000403E37
+  $00007FFC04C47374
+  $00007FFC05B5CC91

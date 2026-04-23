@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls \"C:/Users/yejinzhao/AppData/Local/Temp/hello engine/{281354B9-9F80-49F3-8162-D9D9A57C5128}/\")",
+      "Bash(ls \"C:/Users/yejinzhao/AppData/Local/Temp/hello engine/{74C2550A-5FAD-4292-871F-F77E9CA12120}/\")",
+      "Bash(xxd \"C:/Users/yejinzhao/AppData/Local/Temp/hello engine/{281354B9-9F80-49F3-8162-D9D9A57C5128}/ADDRESSES.TMP\")",
+      "Bash(xxd \"C:/Users/yejinzhao/AppData/Local/Temp/hello engine/{74C2550A-5FAD-4292-871F-F77E9CA12120}/ADDRESSES.TMP\")"
+    ]
+  }
+}

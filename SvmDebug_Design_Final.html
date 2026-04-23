@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyper-Vanguard 系统设计文档 v2.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg2:#12121a;--bg3:#1a1a28;--surface:#1e1e2e;--border:#2a2a3e;--text:#e0e0ee;--dim:#8888aa;--accent:#7c5cff;--accent2:#00d4aa;--accent3:#ff6b6b;--accent4:#ffd93d;--ring-1:#b388ff;--ring0:#64b5f6;--ring3:#81c784;--code-bg:#0d0d18}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;font-size:15px;line-height:1.8}
+
+/* Hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;overflow:hidden;padding:2rem}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(124,92,255,.15) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 20%,rgba(0,212,170,.08) 0%,transparent 50%);pointer-events:none}
+.hero-badge{display:inline-block;padding:6px 18px;border:1px solid var(--accent);border-radius:999px;font-size:12px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:2rem;position:relative}
+.hero h1{font-size:clamp(3rem,8vw,5.5rem);font-weight:900;background:linear-gradient(135deg,#7c5cff,#00d4aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;position:relative}
+.hero .sub{font-size:1.15rem;color:var(--dim);margin-top:1.5rem;font-weight:300;max-width:640px;position:relative}
+.hero-meta{display:flex;gap:2rem;margin-top:3rem;flex-wrap:wrap;justify-content:center;position:relative}
+.hero-meta .n{font-family:'JetBrains Mono',monospace;font-size:2rem;font-weight:600;background:linear-gradient(135deg,#ff6b6b,#ffd93d);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-meta .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:2px}
+
+/* Layout */
+.ct{max-width:1100px;margin:0 auto;padding:0 2rem}
+
+/* TOC */
+.toc{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2.5rem;margin:4rem auto;max-width:960px}
+.toc h2{font-size:1rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:1.5rem}
+.toc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.4rem}
+.toc a{color:var(--dim);text-decoration:none;padding:5px 10px;border-radius:6px;transition:all .2s;font-size:13px;display:flex;align-items:center;gap:6px}
+.toc a:hover{background:var(--bg3);color:var(--text)}
+.toc a .n{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);min-width:24px}
+
+/* Sections */
+section{margin:4.5rem 0;scroll-margin-top:2rem}
+h2.st{font-size:2rem;font-weight:900;margin-bottom:.5rem;position:relative;display:inline-block}
+h2.st::after{content:'';display:block;width:50px;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));margin-top:6px;border-radius:2px}
+.sn{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--accent);letter-spacing:3px;text-transform:uppercase;display:block;margin-bottom:.4rem}
+h3{font-size:1.15rem;font-weight:700;margin:2rem 0 .8rem;color:var(--accent2)}
+h4{font-size:.95rem;font-weight:600;margin:1.2rem 0 .6rem;color:var(--text)}
+p{margin-bottom:.9rem;max-width:75ch}
+
+/* Diagram */
+.dia{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.8rem;margin:1.5rem 0;overflow-x:auto;text-align:center}
+.dia svg{max-width:100%;height:auto}
+.dia-cap{font-size:11px;color:var(--dim);margin-top:.8rem;font-style:italic}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:13px}
+th{background:var(--bg3);color:var(--accent);font-weight:600;text-align:left;padding:8px 12px;border-bottom:2px solid var(--accent);font-size:11px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+td{padding:7px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:hover td{background:rgba(124,92,255,.03)}
+td code,p code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--code-bg);padding:1px 5px;border-radius:3px;color:var(--accent2)}
+
+/* Code */
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;color:#c0c0dd}
+.kw{color:#c792ea}.fn{color:#82aaff}.str{color:#c3e88d}.cm{color:#546e7a}.nm{color:#f78c6c}.ty{color:#ffcb6b}
+
+/* Cards */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.2rem;margin:1.5rem 0}
+.cd{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem;transition:border-color .3s}
+.cd:hover{border-color:var(--accent)}
+.cd .ci{font-size:1.4rem;margin-bottom:.5rem}
+.cd .ct2{font-weight:700;font-size:.95rem;margin-bottom:.4rem}
+.cd .cx{font-size:12px;color:var(--dim);line-height:1.5}
+
+/* Callout */
+.co{border-left:3px solid var(--accent3);background:rgba(255,107,107,.05);padding:.8rem 1.2rem;border-radius:0 8px 8px 0;margin:1.2rem 0;font-size:13px}
+.co.w{border-color:var(--accent4);background:rgba(255,217,61,.05)}
+.co.i{border-color:var(--ring0);background:rgba(100,181,246,.05)}
+.co.ok{border-color:var(--accent2);background:rgba(0,212,170,.05)}
+.co-t{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:.4rem}
+
+/* Status dot */
+.st-d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.st-d.on{background:var(--accent2);box-shadow:0 0 5px var(--accent2)}
+.st-d.off{background:#555}
+.st-d.bug{background:var(--accent3);box-shadow:0 0 5px var(--accent3)}
+
+/* Struct table */
+.struct-tbl th{font-size:10px}
+.struct-tbl td:first-child{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent2);white-space:nowrap}
+.struct-tbl td:nth-child(2){font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent4);white-space:nowrap}
+.struct-tbl td:nth-child(3){font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);white-space:nowrap}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+footer{text-align:center;padding:3rem 2rem;color:var(--dim);font-size:12px;border-top:1px solid var(--border);margin-top:5rem}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════ HERO ════════════════════════ -->
+<header class="hero">
+<span class="hero-badge">AMD SVM Hypervisor Framework</span>
+<h1>Hyper-Vanguard</h1>
+<p class="sub">基于 AMD SVM 硬件虚拟化的内核级进程保护与透明调试框架<br>在操作系统下方建立 Type-1 Hypervisor，利用嵌套页表实现硬件级无痕函数 Hook</p>
+<div class="hero-meta">
+<div><div class="n">37+</div><div class="l">源文件</div></div>
+<div><div class="n">~24K</div><div class="l">代码行</div></div>
+<div><div class="n">59</div><div class="l">Hook 点</div></div>
+<div><div class="n">3</div><div class="l">权限层</div></div>
+</div>
+</header>
+
+<div class="ct">
+
+<!-- ════════════════════════ TOC ════════════════════════ -->
+<nav class="toc">
+<h2>目录</h2>
+<div class="toc-grid">
+<a href="#s1"><span class="n">01</span>系统总体架构</a>
+<a href="#s2"><span class="n">02</span>权限层级模型</a>
+<a href="#s3"><span class="n">03</span>核心能力矩阵</a>
+<a href="#s4"><span class="n">04</span>VMRUN 循环与 VMEXIT</a>
+<a href="#s5"><span class="n">05</span>NPT 嵌套页表管理</a>
+<a href="#s6"><span class="n">06</span>NPT Hook 框架</a>
+<a href="#s7"><span class="n">07</span>进程保护系统 (Hide)</a>
+<a href="#s8"><span class="n">08</span>深度内核拦截 (DeepHook)</a>
+<a href="#s9"><span class="n">09</span>影子调试系统 (DebugApi)</a>
+<a href="#s10"><span class="n">10</span>隐形内存操作 (HvMemory)</a>
+<a href="#s11"><span class="n">11</span>无锁 PTE 映射池</a>
+<a href="#s12"><span class="n">12</span>ETW 事件抑制</a>
+<a href="#s13"><span class="n">13</span>进程伪装 (Disguise)</a>
+<a href="#s14"><span class="n">14</span>日志系统 (SvmLog)</a>
+<a href="#s15"><span class="n">15</span>Trampoline 指令重定位</a>
+<a href="#s16"><span class="n">16</span>稳定性审计 · 代码清理报告</a>
+<a href="#s17"><span class="n">17</span>IOCTL / CPUID 协议</a>
+<a href="#s18"><span class="n">18</span>HOOK_INDEX 完整枚举</a>
+<a href="#s19"><span class="n">19</span>启动与卸载流程</a>
+<a href="#s20"><span class="n">20</span>文件清单</a>
+<a href="#appA"><span class="n">A</span>附录 A: SVM 核心结构体</a>
+<a href="#appB"><span class="n">B</span>附录 B: NPT / Hook 结构体</a>
+<a href="#appC"><span class="n">C</span>附录 C: 进程保护结构体</a>
+<a href="#appD"><span class="n">D</span>附录 D: 调试系统结构体</a>
+<a href="#appE"><span class="n">E</span>附录 E: CE 桥接结构体</a>
+<a href="#appF"><span class="n">F</span>附录 F: 枚举常量速查</a>
+</div>
+</nav>
+
+<!-- ════════════════════════ §1 ════════════════════════ -->
+<section id="s1">
+<span class="sn">Section 01</span>
+<h2 class="st">系统总体架构</h2>
+<p>三层架构：R3 用户态（Qt GUI / CE）→ R0 内核态（SvmDebug.sys）→ Ring -1 VMM Host（SvHandleVmExit）。反作弊运行在 Ring 0，VMM 在 Ring -1 拥有绝对控制权。</p>
+<div class="dia">
+<svg viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif">
+<defs><marker id="a" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><path d="M0,0 L7,2.5 L0,5" fill="#555"/></marker></defs>
+<rect x="30" y="15" width="840" height="100" rx="12" fill="#1a2e1a" stroke="#81c784" stroke-width="1.5"/>
+<text x="50" y="40" fill="#81c784" font-size="12" font-weight="700">RING 3 — 用户态</text>
+<rect x="50" y="52" width="110" height="45" rx="7" fill="#0d1f0d" stroke="#4caf50"/><text x="105" y="72" fill="#a5d6a7" font-size="10" text-anchor="middle">Qt GUI</text><text x="105" y="86" fill="#66bb6a" font-size="8" text-anchor="middle">mainwindow.cpp</text>
+<rect x="175" y="52" width="110" height="45" rx="7" fill="#0d1f0d" stroke="#4caf50"/><text x="230" y="72" fill="#a5d6a7" font-size="10" text-anchor="middle">Controller</text><text x="230" y="86" fill="#66bb6a" font-size="8" text-anchor="middle">UnloadSvmDebug</text>
+<rect x="300" y="52" width="110" height="45" rx="7" fill="#0d1f0d" stroke="#4caf50"/><text x="355" y="72" fill="#a5d6a7" font-size="10" text-anchor="middle">HvClient</text><text x="355" y="86" fill="#66bb6a" font-size="8" text-anchor="middle">HvMemoryClient.h</text>
+<rect x="425" y="52" width="150" height="45" rx="7" fill="#0d1f0d" stroke="#4caf50"/><text x="500" y="72" fill="#a5d6a7" font-size="10" text-anchor="middle">CE yeshen.vmp.exe</text><text x="500" y="86" fill="#66bb6a" font-size="8" text-anchor="middle">cheatengine-x86_64</text>
+<rect x="590" y="52" width="120" height="45" rx="7" fill="#0d1f0d" stroke="#4caf50"/><text x="650" y="72" fill="#a5d6a7" font-size="10" text-anchor="middle">hypercall.asm</text><text x="650" y="86" fill="#66bb6a" font-size="8" text-anchor="middle">VMMCALL 入口</text>
+<rect x="725" y="52" width="120" height="45" rx="7" fill="#0d1f0d" stroke="#4caf50"/><text x="785" y="72" fill="#a5d6a7" font-size="10" text-anchor="middle">游戏/目标进程</text>
+
+<line x1="450" y1="115" x2="450" y2="140" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="470" y="132" fill="#888" font-size="9">IOCTL / syscall</text>
+
+<rect x="30" y="140" width="840" height="150" rx="12" fill="#1a1a2e" stroke="#64b5f6" stroke-width="1.5"/>
+<text x="50" y="165" fill="#64b5f6" font-size="12" font-weight="700">RING 0 — 内核态 (Guest)</text>
+<rect x="50" y="177" width="95" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="97" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">DrvMain</text><text x="97" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">DriverEntry</text>
+<rect x="155" y="177" width="85" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="197" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">Hide</text><text x="197" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">30+ Fake</text>
+<rect x="250" y="177" width="85" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="292" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">DeepHook</text><text x="292" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">未导出函数</text>
+<rect x="345" y="177" width="85" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="387" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">DebugApi</text><text x="387" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">影子调试</text>
+<rect x="440" y="177" width="85" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="482" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">HvMemory</text><text x="482" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">CPUID 超级调用</text>
+<rect x="535" y="177" width="75" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="572" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">Hook</text><text x="572" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">FakePage</text>
+<rect x="620" y="177" width="70" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="655" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">NPT</text><text x="655" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">页表管理</text>
+<rect x="700" y="177" width="80" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="740" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">EtwSpoof</text><text x="740" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">ETW 抑制</text>
+<rect x="790" y="177" width="65" height="42" rx="6" fill="#0d0d1f" stroke="#42a5f5"/><text x="822" y="195" fill="#90caf9" font-size="9.5" text-anchor="middle">SVM</text><text x="822" y="208" fill="#5c93cc" font-size="8" text-anchor="middle">VMCB</text>
+
+<rect x="50" y="230" width="85" height="38" rx="5" fill="#0d0d1f" stroke="#1e88e5"/><text x="92" y="254" fill="#90caf9" font-size="9" text-anchor="middle">HvMapSlot</text>
+<rect x="145" y="230" width="85" height="38" rx="5" fill="#0d0d1f" stroke="#1e88e5"/><text x="187" y="254" fill="#90caf9" font-size="9" text-anchor="middle">Disguise</text>
+<rect x="240" y="230" width="75" height="38" rx="5" fill="#0d0d1f" stroke="#1e88e5"/><text x="277" y="254" fill="#90caf9" font-size="9" text-anchor="middle">SvmLog</text>
+
+<line x1="450" y1="290" x2="450" y2="320" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="470" y="310" fill="#888" font-size="9">CPUID / NPF / VMMCALL</text>
+
+<rect x="30" y="320" width="840" height="160" rx="12" fill="#1f1a2e" stroke="#b388ff" stroke-width="1.5"/>
+<text x="50" y="348" fill="#b388ff" font-size="12" font-weight="700">RING -1 — VMM Host (最高权限)</text>
+<rect x="50" y="360" width="120" height="48" rx="7" fill="#140d1f" stroke="#9575cd"/><text x="110" y="380" fill="#ce93d8" font-size="10" text-anchor="middle">SvHandleVmExit</text><text x="110" y="395" fill="#9575cd" font-size="8" text-anchor="middle">VMEXIT 分派</text>
+<rect x="185" y="360" width="100" height="48" rx="7" fill="#140d1f" stroke="#9575cd"/><text x="235" y="380" fill="#ce93d8" font-size="10" text-anchor="middle">#NPF Handler</text><text x="235" y="395" fill="#9575cd" font-size="8" text-anchor="middle">页权限切换</text>
+<rect x="300" y="360" width="110" height="48" rx="7" fill="#140d1f" stroke="#9575cd"/><text x="355" y="380" fill="#ce93d8" font-size="10" text-anchor="middle">CPUID Handler</text><text x="355" y="395" fill="#9575cd" font-size="8" text-anchor="middle">厂商/命令分派</text>
+<rect x="425" y="360" width="120" height="48" rx="7" fill="#140d1f" stroke="#9575cd"/><text x="485" y="380" fill="#ce93d8" font-size="10" text-anchor="middle">HvHandleMemOp</text><text x="485" y="395" fill="#9575cd" font-size="8" text-anchor="middle">物理内存拷贝</text>
+<rect x="560" y="360" width="100" height="48" rx="7" fill="#140d1f" stroke="#9575cd"/><text x="610" y="380" fill="#ce93d8" font-size="10" text-anchor="middle">HvDebugOp</text><text x="610" y="395" fill="#9575cd" font-size="8" text-anchor="middle">断点注入</text>
+<rect x="675" y="360" width="100" height="48" rx="7" fill="#140d1f" stroke="#9575cd"/><text x="725" y="380" fill="#ce93d8" font-size="10" text-anchor="middle">SvmRun.asm</text><text x="725" y="395" fill="#9575cd" font-size="8" text-anchor="middle">VMRUN 循环</text>
+
+<rect x="50" y="425" width="820" height="35" rx="5" fill="rgba(179,136,255,.06)" stroke="#7c4dff" stroke-dasharray="4"/>
+<text x="460" y="448" fill="#b388ff" font-size="10" text-anchor="middle">NPT 嵌套页表 (PML4→PDPT→PD→PT) · 全物理内存 1:1 映射 + Hook PFN 替换</text>
+</svg>
+<div class="dia-cap">图 1 — 系统三层架构总图（基于实际源码 15,158 行核心代码）</div>
+</div>
+
+<h3>1.2 数据流时序图 — 内存读取全路径</h3>
+<div class="dia">
+<svg viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="11">
+<defs>
+<marker id="sq" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto"><path d="M0,0 L6,2.5 L0,5" fill="#888"/></marker>
+<marker id="sq2" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto"><path d="M0,0 L6,2.5 L0,5" fill="#7c5cff"/></marker>
+</defs>
+<!-- Lifelines -->
+<text x="100" y="18" fill="#81c784" font-size="12" font-weight="700" text-anchor="middle">CE (R3)</text>
+<line x1="100" y1="25" x2="100" y2="400" stroke="#81c784" stroke-width="1" stroke-dasharray="4"/>
+<text x="320" y="18" fill="#64b5f6" font-size="12" font-weight="700" text-anchor="middle">SvmDebug (R0)</text>
+<line x1="320" y1="25" x2="320" y2="400" stroke="#64b5f6" stroke-width="1" stroke-dasharray="4"/>
+<text x="540" y="18" fill="#ffd93d" font-size="12" font-weight="700" text-anchor="middle">共享上下文页</text>
+<line x1="540" y1="25" x2="540" y2="400" stroke="#ffd93d" stroke-width="1" stroke-dasharray="4"/>
+<text x="760" y="18" fill="#b388ff" font-size="12" font-weight="700" text-anchor="middle">VMM Host</text>
+<line x1="760" y1="25" x2="760" y2="400" stroke="#b388ff" stroke-width="1" stroke-dasharray="4"/>
+
+<!-- Messages -->
+<line x1="100" y1="50" x2="310" y2="50" stroke="#888" marker-end="url(#sq)"/>
+<text x="205" y="45" fill="#ccc" font-size="10" text-anchor="middle">IOCTL_HV_READ_MEMORY {Pid, Addr, Size}</text>
+
+<line x1="320" y1="75" x2="320" y2="95" stroke="#42a5f5" stroke-width="2"/>
+<text x="330" y="88" fill="#90caf9" font-size="9">PsLookup → CR3</text>
+
+<line x1="320" y1="100" x2="320" y2="120" stroke="#42a5f5" stroke-width="2"/>
+<text x="330" y="113" fill="#90caf9" font-size="9">ExAllocatePool → kernelBuf</text>
+
+<line x1="320" y1="130" x2="530" y2="130" stroke="#888" marker-end="url(#sq)"/>
+<text x="425" y="125" fill="#ccc" font-size="10" text-anchor="middle">填充 HV_RW_CONTEXT</text>
+
+<rect x="460" y="140" width="160" height="60" rx="4" fill="rgba(255,217,61,.08)" stroke="#ffd93d" stroke-width="1"/>
+<text x="540" y="158" fill="#ffd93d" font-size="9" text-anchor="middle">TargetCr3 = CR3</text>
+<text x="540" y="171" fill="#ffd93d" font-size="9" text-anchor="middle">SourceVa = 目标地址</text>
+<text x="540" y="184" fill="#ffd93d" font-size="9" text-anchor="middle">DestPa = kernelBuf PA</text>
+<text x="540" y="197" fill="#ffd93d" font-size="9" text-anchor="middle">Status = 1 (待处理)</text>
+
+<line x1="320" y1="215" x2="750" y2="215" stroke="#ff6b6b" stroke-width="2" marker-end="url(#sq)"/>
+<text x="535" y="210" fill="#ff6b6b" font-size="10" text-anchor="middle">CPUID 0x41414150, ECX=0x01  →  #VMEXIT</text>
+
+<rect x="680" y="225" width="160" height="80" rx="6" fill="rgba(179,136,255,.08)" stroke="#b388ff" stroke-width="1"/>
+<text x="760" y="243" fill="#b388ff" font-size="9" text-anchor="middle">VmxMapPhys(SLOT_PML4)</text>
+<text x="760" y="258" fill="#b388ff" font-size="9" text-anchor="middle">→ 四级页表遍历</text>
+<text x="760" y="273" fill="#b388ff" font-size="9" text-anchor="middle">VmxMapPhys(SLOT_SRC/DST)</text>
+<text x="760" y="288" fill="#b388ff" font-size="9" text-anchor="middle">→ 物理内存间拷贝</text>
+<text x="760" y="303" fill="#9575cd" font-size="9" text-anchor="middle">零 API · 零锁 · 零中断</text>
+
+<line x1="760" y1="315" x2="550" y2="315" stroke="#888" marker-end="url(#sq)"/>
+<text x="655" y="310" fill="#ccc" font-size="9" text-anchor="middle">Status = 0 (成功)</text>
+
+<line x1="750" y1="335" x2="330" y2="335" stroke="#00d4aa" stroke-width="1.5" stroke-dasharray="6" marker-end="url(#sq)"/>
+<text x="540" y="330" fill="#00d4aa" font-size="10" text-anchor="middle">VMRUN 返回</text>
+
+<line x1="320" y1="355" x2="320" y2="370" stroke="#42a5f5" stroke-width="2"/>
+<text x="330" y="365" fill="#90caf9" font-size="9">RtlCopyMemory → userBuf</text>
+
+<line x1="310" y1="380" x2="110" y2="380" stroke="#888" marker-end="url(#sq)"/>
+<text x="210" y="375" fill="#ccc" font-size="10" text-anchor="middle">STATUS_SUCCESS + 数据</text>
+
+<rect x="0" y="395" width="880" height="20" rx="3" fill="rgba(0,212,170,.04)"/>
+<text x="440" y="410" fill="#00d4aa" font-size="10" text-anchor="middle">全程无 KeAttachProcess · 无 MmCopyVirtualMemory · 无 ObRegisterCallbacks 触发 · 反作弊系统完全不可见</text>
+</svg>
+<div class="dia-cap">图 2 — 内存读取完整时序。CPUID 触发 VMEXIT 后 VMM 在物理层面完成拷贝，反作弊的所有回调和 ETW 事件均不触发。</div>
+</div>
+</section>
+
+<!-- ════════════════════════ §2 RINGS ════════════════════════ -->
+<section id="s2">
+<span class="sn">Section 02</span>
+<h2 class="st">权限层级模型</h2>
+<div class="dia">
+<svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif">
+<rect x="30" y="10" width="640" height="65" rx="12" fill="#1f1a2e" stroke="#b388ff" stroke-width="2"/>
+<text x="55" y="32" fill="#b388ff" font-size="13" font-weight="700">Ring -1 — VMM Host</text>
+<text x="55" y="50" fill="#9575cd" font-size="10">SVM VMRUN/VMEXIT · NPT 页表独占 · 物理内存直接访问 · DR0-DR7 注入</text>
+<text x="55" y="64" fill="#7c4dff" font-size="10">⬇ 反作弊完全无法感知此层</text>
+
+<rect x="65" y="90" width="570" height="60" rx="12" fill="#1a1a2e" stroke="#64b5f6" stroke-width="2"/>
+<text x="85" y="112" fill="#64b5f6" font-size="13" font-weight="700">Ring 0 — Guest 内核</text>
+<text x="85" y="132" fill="#90caf9" font-size="10">SvmDebug.sys · 反作弊驱动 · ntoskrnl.exe · win32k.sys · dbk64.sys</text>
+
+<rect x="100" y="165" width="500" height="60" rx="12" fill="#1a2e1a" stroke="#81c784" stroke-width="2"/>
+<text x="120" y="187" fill="#81c784" font-size="13" font-weight="700">Ring 3 — Guest 用户态</text>
+<text x="120" y="207" fill="#a5d6a7" font-size="10">Qt GUI · CE yeshen.vmp.exe · 游戏进程 · 反作弊用户态</text>
+
+<path d="M350,75 L350,90" stroke="#666" stroke-width="1" stroke-dasharray="3" marker-end="url(#a)"/>
+<path d="M350,150 L350,165" stroke="#666" stroke-width="1" stroke-dasharray="3" marker-end="url(#a)"/>
+</svg>
+</div>
+</section>
+
+<!-- ════════════════════════ §3 CAPABILITIES ════════════════════════ -->
+<section id="s3">
+<span class="sn">Section 03</span>
+<h2 class="st">核心能力矩阵</h2>
+<table>
+<tr><th>能力</th><th>实现技术</th><th>对反作弊的效果</th></tr>
+<tr><td><strong>进程隐藏</strong></td><td>NPT Hook 30+ Nt/Ps/Ob 系统调用 + Win32k SSSDT</td><td>枚举进程/句柄列表时看不到保护进程</td></tr>
+<tr><td><strong>句柄权限控制</strong></td><td>Hook ObReferenceObjectByHandleWithTag 裁剪 GrantedAccess</td><td>反作弊获得的句柄被降权，可升权指定 PID 绕过</td></tr>
+<tr><td><strong>透明调试</strong></td><td>自定义 DEBUG_OBJECT + 影子 DebugPort + NPT 隐形断点</td><td>EPROCESS.DebugPort 永远为 NULL</td></tr>
+<tr><td><strong>隐形内存操作</strong></td><td>CPUID 超级调用 → VMM 物理页表遍历 → PA 直接拷贝</td><td>零内核 API 调用，回调完全无感知</td></tr>
+<tr><td><strong>进程伪装</strong></td><td>DKOM 修改 PEB/LDR/ImageFileName → explorer.exe</td><td>查询进程身份返回系统进程特征</td></tr>
+<tr><td><strong>深度内核防御</strong></td><td>特征码扫描 + NPT Hook 未导出内核函数（9 个活跃）</td><td>封堵 APC 注入、物理内存扫描、CID 表查询</td></tr>
+<tr><td><strong>ETW 事件抑制</strong></td><td>Hook EtwEventEnabled → 敏感 Provider 返回 FALSE</td><td>事件从未生成，EventsLost 不增加</td></tr>
+<tr><td><strong>无锁 PTE 映射</strong></td><td>预分配 PTE 槽位 + VMEXIT 期间直接写 PTE + INVLPG</td><td>VMM 零锁零 API 映射任意物理页</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ §4 VMRUN ════════════════════════ -->
+<section id="s4">
+<span class="sn">Section 04</span>
+<h2 class="st">VMRUN 循环与 VMEXIT 分派</h2>
+<p>SvmRun.asm（258 行）实现 VMRUN/VMEXIT 循环。每个 CPU 核心独立运行，SvLaunchVm 保存 Host → 加载 Guest → VMRUN → VMEXIT → 保存 Guest → 恢复 Host → 调用 C++ SvHandleVmExit。</p>
+
+<h3>VMEXIT 分派表（SVM.cpp 1221 行）</h3>
+<table>
+<tr><th>退出码</th><th>名称</th><th>处理逻辑</th></tr>
+<tr><td><code>0x0072</code></td><td>VMEXIT_CPUID</td><td>超级调用：厂商 VtDebugView · 卸载 · Hook 安装 · 内存操作 · 调试 · ACE CPUID 屏蔽 (0x41414140-0x414141FF 返回零)</td></tr>
+<tr><td><code>0x0400</code></td><td><strong>VMEXIT_NPF</strong></td><td>NPT Hook 核心：执行故障→FakePage / 读写故障→OriginalPage / SuspendedHook 恢复</td></tr>
+<tr><td><code>0x0041</code></td><td>VMEXIT_EXCEPTION_DB</td><td>NPT 断点单步恢复 + 硬件断点事件投递（spin-wait ≤50000 次 ≈1.75ms）</td></tr>
+<tr><td><code>0x0043</code></td><td>VMEXIT_EXCEPTION_BP</td><td>NPT 隐形断点命中 → TF 单步 → #DB 恢复</td></tr>
+<tr><td><code>0x004D</code></td><td>VMEXIT_EXCEPTION_GP</td><td>CR 指令模拟 + ACE MSR (0x38F, 0x186-0x18D) 返回零 + WRMSR 静默忽略</td></tr>
+<tr><td><code>0x0081</code></td><td>VMEXIT_VMMCALL</td><td>Trampoline 中 MOV CRn → VMMCALL 的 CR 读写模拟</td></tr>
+</table>
+
+<h3>4.3 ACE 反检测技术</h3>
+<p>Hyper-Vanguard 在多个层面对 ACE (Anti-Cheat Engine) 的虚拟化检测进行规避：</p>
+<table>
+<tr><th>检测手段</th><th>规避方法</th><th>代码位置</th></tr>
+<tr><td>CPUID leaf 1 ECX.HV bit</td><td>清除 bit 31 (HypervisorPresent)</td><td>SVM.cpp:664</td></tr>
+<tr><td>CPUID 0x41414160 探测</td><td>返回全零（模拟裸机 CPU 不识别此 leaf）</td><td>SVM.cpp:667-671</td></tr>
+<tr><td>CPUID 0x41414140-0x414141FF 范围探测</td><td>整个范围返回全零</td><td>SVM.cpp:673-681</td></tr>
+<tr><td>RDMSR 0x38F (IA32_PERF_GLOBAL_STATUS)</td><td>AMD 不支持此 MSR，RDMSR 触发 #GP → 返回 0</td><td>SVM.cpp:1068</td></tr>
+<tr><td>RDMSR 0x186-0x18D (IA32_PERFEVTSEL)</td><td>同上，返回 0</td><td>SVM.cpp:1069</td></tr>
+<tr><td>WRMSR 对上述 MSR</td><td>静默忽略（跳过指令，不写入）</td><td>SVM.cpp:1084</td></tr>
+<tr><td>ETW 事件监控</td><td>Hook EtwEventEnabled 抑制 3 个敏感 Provider</td><td>EtwSpoof.cpp</td></tr>
+<tr><td>进程枚举</td><td>30+ Fake 函数过滤 CE PID</td><td>Hide.cpp</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ §5-§14 (compressed) ════════════════════════ -->
+<section id="s5">
+<span class="sn">Section 05</span>
+<h2 class="st">NPT 嵌套页表管理</h2>
+<p>NPT (Nested Page Table) 将 Guest 物理地址 (GPA) 翻译为 Host 物理地址 (HPA)。初始化时构建 1:1 恒等映射的四级页表，通过替换特定页面的 PFN 实现透明 Hook。</p>
+<h3>页面切换机制</h3>
+<table>
+<tr><th>场景</th><th>NPT 权限</th><th>PFN 指向</th><th>效果</th></tr>
+<tr><td>执行故障（CPU fetch）</td><td>Write=0, NX=0</td><td>FakePage（含 JMP 到 Fake 函数）</td><td>CPU 执行伪造代码</td></tr>
+<tr><td>读写故障（反作弊扫描）</td><td>Write=1, NX=1</td><td>OriginalPage（原始代码）</td><td>完整性校验通过</td></tr>
+<tr><td>SuspendedHook 恢复</td><td>Write=0, NX=1 (ReadOnly)</td><td>OriginalPage</td><td>RIP 离开 Hook 页后恢复触发态</td></tr>
+</table>
+<h3>大页拆分</h3>
+<p><code>SpliteLargePage()</code> 将 Hook 目标所在的 2MB 大页拆分为 512 个 4KB 小页。拆分后的 PT 页 VA/PA 对存储在 <code>VCPU_CONTEXT.SplitPtPages[]/SplitPtPas[]</code> 数组中（最多 4096 条），VMEXIT 高 IRQL 路径中直接比较 PA 查找，无需调用 <code>MmGetPhysicalAddress</code>。</p>
+
+<h3>5.2 SuspendedHook 状态机</h3>
+<p>SuspendedHook 是 NPT Hook 的核心时序控制机制。当 CPU 执行 Hook 页面后，VMM 必须在 Guest 执行原始指令前恢复 NPT 权限状态。</p>
+<div class="dia">
+<svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<defs><marker id="sm" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><path d="M0,0 L7,2.5 L0,5" fill="#888"/></marker></defs>
+
+<!-- States -->
+<rect x="30" y="40" width="170" height="70" rx="10" fill="rgba(0,212,170,.08)" stroke="#00d4aa" stroke-width="2"/>
+<text x="115" y="65" fill="#00d4aa" font-size="12" font-weight="700" text-anchor="middle">IDLE 状态</text>
+<text x="115" y="82" fill="#4db6ac" font-size="9" text-anchor="middle">NPT: ReadOnly (触发态)</text>
+<text x="115" y="96" fill="#4db6ac" font-size="9" text-anchor="middle">PFN → OriginalPage</text>
+
+<rect x="310" y="20" width="200" height="90" rx="10" fill="rgba(255,107,107,.08)" stroke="#ff6b6b" stroke-width="2"/>
+<text x="410" y="45" fill="#ff6b6b" font-size="12" font-weight="700" text-anchor="middle">EXECUTE 状态</text>
+<text x="410" y="62" fill="#ef5350" font-size="9" text-anchor="middle">NPT: Execute (可执行)</text>
+<text x="410" y="78" fill="#ef5350" font-size="9" text-anchor="middle">PFN → FakePage (含 JMP)</text>
+<text x="410" y="94" fill="#ef5350" font-size="9" text-anchor="middle">SuspendedHook = hookCtx</text>
+
+<rect x="620" y="40" width="200" height="70" rx="10" fill="rgba(124,92,255,.08)" stroke="#7c5cff" stroke-width="2"/>
+<text x="720" y="65" fill="#b388ff" font-size="12" font-weight="700" text-anchor="middle">RESTORE 状态</text>
+<text x="720" y="82" fill="#9575cd" font-size="9" text-anchor="middle">RIP 离开 Hook 页</text>
+<text x="720" y="96" fill="#9575cd" font-size="9" text-anchor="middle">恢复 ReadOnly → IDLE</text>
+
+<!-- Read/Write fault state -->
+<rect x="310" y="180" width="200" height="70" rx="10" fill="rgba(255,217,61,.08)" stroke="#ffd93d" stroke-width="2"/>
+<text x="410" y="205" fill="#ffd93d" font-size="12" font-weight="700" text-anchor="middle">READ/WRITE 状态</text>
+<text x="410" y="222" fill="#ffc107" font-size="9" text-anchor="middle">NPT: ReadOnly</text>
+<text x="410" y="238" fill="#ffc107" font-size="9" text-anchor="middle">PFN → OriginalPage (反作弊读)</text>
+
+<!-- Transitions -->
+<line x1="200" y1="65" x2="308" y2="55" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#sm)"/>
+<text x="254" y="48" fill="#ff6b6b" font-size="9" font-weight="600">执行故障</text>
+<text x="254" y="62" fill="#ef5350" font-size="8">RIP == TargetAddr</text>
+
+<line x1="510" y1="65" x2="618" y2="65" stroke="#7c5cff" stroke-width="1.5" marker-end="url(#sm)"/>
+<text x="564" y="58" fill="#b388ff" font-size="9" font-weight="600">下一次 VMEXIT</text>
+
+<line x1="620" y1="95" x2="200" y2="95" stroke="#00d4aa" stroke-width="1.5" stroke-dasharray="4" marker-end="url(#sm)"/>
+<text x="410" y="128" fill="#00d4aa" font-size="9" font-weight="600">SuspendedHook = NULL</text>
+<text x="410" y="140" fill="#4db6ac" font-size="8">恢复 ReadOnly + ForceNptFlush</text>
+
+<line x1="200" y1="95" x2="308" y2="195" stroke="#ffd93d" stroke-width="1.5" marker-end="url(#sm)"/>
+<text x="210" y="155" fill="#ffd93d" font-size="9" font-weight="600">读/写故障</text>
+<text x="210" y="167" fill="#ffc107" font-size="8">反作弊扫描</text>
+
+<line x1="310" y1="225" x2="115" y2="110" stroke="#00d4aa" stroke-width="1" stroke-dasharray="4" marker-end="url(#sm)"/>
+
+<!-- Detail box -->
+<rect x="30" y="270" width="820" height="55" rx="6" fill="var(--bg2)" stroke="var(--border)"/>
+<text x="50" y="290" fill="#e0e0ee" font-size="11"><tspan font-weight="700" fill="#ff6b6b">关键竞争窗口</tspan>: 在 EXECUTE → RESTORE 的 VMEXIT 间隙（通常 &lt;1μs），另一个 CPU 可能读取同一物理页。</text>
+<text x="50" y="308" fill="#e0e0ee" font-size="11">此时该页处于 Execute 权限（FakePage），如果反作弊在此窗口内读取 → 会看到 JMP 指令 → 检测到 Hook。</text>
+<text x="50" y="323" fill="#9575cd" font-size="10">概率极低：窗口 &lt;1μs，且需要精确命中同一页面。但理论上可能，是 NPT Hook 方案的固有限制。</text>
+</svg>
+<div class="dia-cap">图 5 — SuspendedHook 状态机。IDLE → 执行故障 → EXECUTE → RIP 离开 → RESTORE → IDLE 循环。</div>
+</div>
+</section>
+
+<section id="s6">
+<span class="sn">Section 06</span>
+<h2 class="st">NPT Hook 框架 (Hook.cpp)</h2>
+<p>Hook.cpp（885 行）实现 FakePage 构建、Trampoline 生成、7 种指令重定位。同一物理页上的多个 Hook 共享 FakePage，各自拥有独立 TrampolinePage。</p>
+<h3>14 字节绝对跳转</h3>
+<pre><span class="cm">// 写入 FakePage 中目标函数偏移处</span>
+FF 25 00 00 00 00           <span class="cm">; JMP [RIP+0]</span>
+XX XX XX XX XX XX XX XX     <span class="cm">; 64 位目标地址 (ProxyFunction)</span></pre>
+
+<h3>6.2 DKOM 驱动隐藏 (HideDriver)</h3>
+<p>从 <code>PsLoadedModuleList</code> 双向链表中摘除驱动节点，使驱动枚举不可见。</p>
+<pre><span class="fn">HideDriver</span>(DriverObject):
+  pLdrEntry = DriverObject->DriverSection;  <span class="cm">// KLDR_DATA_TABLE_ENTRY</span>
+  
+  <span class="cm">// 双向链表摘除</span>
+  Prev = pLdrEntry->InLoadOrderLinks.Blink;
+  Next = pLdrEntry->InLoadOrderLinks.Flink;
+  Prev->Flink = Next;   <span class="cm">// 前驱的 Flink 指向后继</span>
+  Next->Blink = Prev;   <span class="cm">// 后继的 Blink 指向前驱</span>
+  
+  <span class="cm">// 自指（防野指针）</span>
+  pLdrEntry->InLoadOrderLinks.Flink = &pLdrEntry->InLoadOrderLinks;
+  pLdrEntry->InLoadOrderLinks.Blink = &pLdrEntry->InLoadOrderLinks;
+  
+  <span class="cm">// 清除身份信息</span>
+  DriverObject->DriverInit = <span class="nm">NULL</span>;
+  DriverObject->DriverSize = <span class="nm">0</span>;
+  <span class="fn">RtlZeroMemory</span>(DriverObject->DriverName.Buffer, ...);
+  <span class="cm">// ⚠️ 不清零 DriverUnload — 否则 sc stop 无法调用卸载函数!</span></pre>
+</section>
+
+<section id="s7">
+<span class="sn">Section 07</span>
+<h2 class="st">进程保护系统 (Hide.cpp)</h2>
+<p>Hide.cpp（3605 行）实现 30+ Fake 函数，采用五层纵深防御：SSDT 系统调用(12) → 线程操作(5) → 内核导出函数(6) → Win32k SSSDT(4) → 内部未导出函数(1)。</p>
+<h3>保护列表</h3>
+<table>
+<tr><th>列表</th><th>数组</th><th>上限</th></tr>
+<tr><td>保护进程 PID</td><td><code>g_ProtectedPIDs[20]</code></td><td>20</td></tr>
+<tr><td>升权进程 PID</td><td><code>g_ElevatedPIDs[10]</code></td><td>10</td></tr>
+<tr><td>主窗口句柄</td><td><code>g_ProtectedHwnds[20]</code></td><td>20</td></tr>
+<tr><td>子窗口句柄</td><td><code>g_ProtectedChildHwnds[256]</code></td><td>256</td></tr>
+</table>
+
+<h3>7.2 per-CPU Guard 防递归机制</h3>
+<p>每个 Fake 函数内部可能调用其他被 Hook 的内核函数（如 <code>Fake_NtOpenProcess</code> 内部调用 <code>PsLookupProcessByProcessId</code>），会触发新的 NPT #NPF → 进入 <code>Fake_PsLookupProcessByProcessId</code> → 再次调用其他 Hook 函数 → 无限递归 → 栈溢出蓝屏。</p>
+<pre><span class="cm">// per-CPU Guard 实现 (Hide.cpp)</span>
+<span class="kw">static</span> <span class="kw">volatile</span> <span class="ty">LONG</span> g_Guard[<span class="nm">64</span>] = { <span class="nm">0</span> };  <span class="cm">// 可写数据段 .drv_rw</span>
+
+<span class="kw">static</span> __forceinline <span class="ty">BOOLEAN</span> <span class="fn">EnterHookGuard</span>(<span class="ty">PKIRQL</span> OldIrql) {
+    *OldIrql = <span class="fn">KeGetCurrentIrql</span>();
+    <span class="ty">ULONG</span> cpu = <span class="fn">KeGetCurrentProcessorNumber</span>();
+    <span class="kw">if</span> (cpu >= <span class="nm">64</span>) <span class="kw">return</span> <span class="nm">FALSE</span>;
+    <span class="cm">// 原子 CAS: 0→1 成功=进入, 1→1 失败=递归调用</span>
+    <span class="kw">return</span> (<span class="fn">InterlockedCompareExchange</span>(&g_Guard[cpu], <span class="nm">1</span>, <span class="nm">0</span>) == <span class="nm">0</span>);
+}
+
+<span class="kw">static</span> __forceinline <span class="ty">VOID</span> <span class="fn">LeaveHookGuard</span>(<span class="ty">KIRQL</span> OldIrql) {
+    <span class="ty">ULONG</span> cpu = <span class="fn">KeGetCurrentProcessorNumber</span>();
+    <span class="kw">if</span> (cpu < <span class="nm">64</span>) <span class="fn">InterlockedExchange</span>(&g_Guard[cpu], <span class="nm">0</span>);
+}
+
+<span class="cm">// 使用模式 (每个 Fake 函数):</span>
+<span class="ty">NTSTATUS</span> <span class="fn">Fake_NtOpenProcess</span>(...) {
+    <span class="ty">KIRQL</span> oldIrql;
+    <span class="kw">if</span> (!<span class="fn">EnterHookGuard</span>(&oldIrql))
+        <span class="kw">return</span> <span class="fn">g_OrigNtOpenProcess</span>(...);  <span class="cm">// 递归! 直接透传</span>
+    
+    <span class="cm">// ... 拦截逻辑 ...</span>
+    <span class="fn">LeaveHookGuard</span>(oldIrql);
+    <span class="kw">return</span> status;
+}</pre>
+<div class="co i">
+<div class="co-t">设计要点</div>
+使用 per-CPU 而非全局锁，因为不同 CPU 上的 Fake 函数可以并行执行。DeepHook 也有独立的 <code>g_DeepGuard[64]</code> 数组，两套 Guard 互不干扰。<code>.drv_rw</code> 段声明确保数组在可写数据页上，避免 NPT 只读页写入导致 #NPF 死循环。
+</div>
+
+<h3>7.3 FAKE Handle 机制</h3>
+<p>当 CE 通过被升权（elevated）进程的 <code>NtOpenProcess</code> 请求高权限句柄时，<code>Fake_NtOpenProcess</code> 不创建真实 Windows 句柄（避免在句柄表中暴露），而是返回一个伪句柄。</p>
+<pre><span class="cm">// FAKE Handle 编码 (Hide.h)</span>
+<span class="kw">#define</span> <span class="fn">FAKE_HANDLE_BASE</span>  <span class="nm">0x0ACE0004</span>ULL  <span class="cm">// 必须 < 0x80000000 (非 kernel handle)</span>
+<span class="kw">#define</span> <span class="fn">FAKE_HANDLE_MAX</span>   (FAKE_HANDLE_BASE + MAX_ELEVATED_PIDS * <span class="nm">4</span>)
+
+<span class="cm">// 编码规则: Handle = FAKE_HANDLE_BASE + Index * 4</span>
+<span class="cm">// Index 0 → 0x0ACE0004, Index 1 → 0x0ACE0008, ...</span>
+<span class="cm">// 4 的倍数: 兼容 Windows 句柄格式 (低 2 位为 0)</span>
+
+<span class="cm">// 查询 (Hide.cpp):</span>
+<span class="ty">PEPROCESS</span> <span class="fn">LookupFakeHandle</span>(<span class="ty">ULONG_PTR</span> Handle) {
+    <span class="ty">ULONG</span> idx = (Handle - FAKE_HANDLE_BASE) / <span class="nm">4</span>;
+    <span class="kw">return</span> g_FakeHandleToEprocess[idx];  <span class="cm">// 直接返回 EPROCESS, 不增加 refcount</span>
+}</pre>
+<table>
+<tr><th>组件</th><th>看到的句柄</th><th>行为</th></tr>
+<tr><td>CE 用户态</td><td><code>0x0ACE0004</code></td><td>传给后续 NtReadVM / NtQueryVM 等 syscall</td></tr>
+<tr><td>Fake_NtReadVM</td><td>检测 IsFakeHandle → LookupFakeHandle → EPROCESS</td><td>直接操作 EPROCESS, 不走 ObRef</td></tr>
+<tr><td>反作弊</td><td>扫描 CE 句柄表</td><td>找不到 0x0ACE0004（它不在 Windows 句柄表中）</td></tr>
+<tr><td>ExpLookupHandleTableEntry Hook</td><td>PspCidTable 查询 0x0ACE0004</td><td>返回预分配的 HANDLE_TABLE_ENTRY（含正确的 EPROCESS 编码）</td></tr>
+</table>
+
+<h3>7.4 Win32k SSSDT 动态解析</h3>
+<p>Win32k 函数（如 NtUserFindWindowEx）不在 SSDT 中，而在 Shadow SSDT (SSSDT / W32pServiceTable) 中。SSSDT 只在 GUI 线程的上下文中可见，需要特殊处理。</p>
+<pre><span class="cm">// 解析流程 (Hide.cpp):</span>
+① 映射 win32u.dll 到内核地址空间 (<span class="fn">ZwOpenFile</span> + <span class="fn">ZwCreateSection</span> + <span class="fn">ZwMapViewOfSection</span>)
+② 解析 PE 导出表，找到目标函数（如 "NtUserFindWindowEx"）
+③ 从导出函数的 stub 中提取 syscall 索引: <span class="nm">MOV EAX, imm32</span> 中的立即数
+④ 通过 <span class="fn">KeStackAttachProcess</span> 附加到 csrss.exe (g_CsrssProcess)
+   <span class="cm">// csrss 是最早的 GUI 进程, 保证 win32k.sys 已映射</span>
+⑤ 从 <span class="fn">KeServiceDescriptorTableShadow</span> 获取 SSSDT 基址 (W32pServiceTable)
+⑥ SSSDT 偏移计算: <span class="ty">LONG</span> offset = SssdtTable[index];
+   FuncAddr = SssdtBase + (offset >> <span class="nm">4</span>);
+⑦ <span class="fn">KeUnstackDetachProcess</span> 回到原始上下文</pre>
+<div class="co w">
+<div class="co-t">注意</div>
+NtUserBuildHwndList 有 8 个参数（超过 x64 的 4 寄存器传参），需要 ASM 代理 (Asm.asm) 保存完整 REGISTER_CONTEXT（17×8=136 字节），然后在 C++ 中通过结构体指针访问所有参数。
+</div>
+
+<h3>7.5 完整 Fake 函数清单（30 个，含拦截策略）</h3>
+<p>以下为 Hide.cpp 中实际定义的所有 Fake 函数，按 <code>PrepareAllNptHookResources</code> 的注册顺序排列。</p>
+
+<h4>Pass 1: SSDT 系统调用 (9 个 — Zw 导出解析)</h4>
+<table>
+<tr><th>函数</th><th>解析方式</th><th>拦截策略</th></tr>
+<tr><td><code>Fake_NtQuerySystemInformation</code></td><td>RESOLVE_SSDT</td><td>先调原函数取结果，再遍历链表/数组过滤：<br>• class=5 (ProcessInfo): 修改 NextEntryOffset 跳过保护 PID<br>• class=16 (HandleInfo): 前移压缩数组删除保护 PID 句柄<br>• class=64 (ExtHandleInfo): 同上 (64位PID版)<br>• class=0x23/0x95 (KernelDebuggerInfo): 强制返回"无调试器"</td></tr>
+<tr><td><code>Fake_NtOpenProcess</code></td><td>RESOLVE_SSDT</td><td>三路分流：<br>• 外部→保护进程: STATUS_INVALID_CID<br>• CE→升权目标高权限: 返回 FAKE handle (0x0ACE0004+)<br>• CE→升权目标低权限: 原始路径 (让 QueryFullProcessImageName 正常)</td></tr>
+<tr><td><code>Fake_NtQueryInformationProcess</code></td><td>RESOLVE_SSDT</td><td>• 外部→保护进程: STATUS_INVALID_PARAMETER<br>• 任何进程查自身 DebugPort(0x07): 返回 0<br>• DebugObjectHandle(0x1E): STATUS_PORT_NOT_SET<br>• DebugFlags(0x1F): 返回 1 (未被调试)<br>• FAKE handle: LookupFakeHandle→内核句柄透传</td></tr>
+<tr><td><code>Fake_NtDuplicateObject</code></td><td>RESOLVE_SSDT</td><td>阻止复制保护进程句柄到外部进程</td></tr>
+<tr><td><code>Fake_NtQueryVirtualMemory</code></td><td>RESOLVE_SSDT</td><td>外部查保护进程内存区域→拒绝；FAKE handle→内核句柄转换</td></tr>
+<tr><td><code>Fake_NtGetNextProcess</code></td><td>RESOLVE_SSDT</td><td>遍历结果跳过保护进程（循环调原函数直到非保护 PID）</td></tr>
+<tr><td><code>Fake_NtGetNextThread</code></td><td>RESOLVE_SSDT</td><td>跳过保护进程的线程</td></tr>
+<tr><td><code>Fake_NtProtectVirtualMemory</code></td><td>RESOLVE_SSDT</td><td>阻止修改保护进程内存页属性</td></tr>
+<tr><td><code>Fake_NtTerminateProcess</code></td><td>RESOLVE_SSDT</td><td>阻止终止保护进程 + ACE 深度追踪 (CPUID 0x41414170 捕获 Guest 状态)</td></tr>
+</table>
+
+<h4>Pass 1: NTDLL 映射解析 (9 个)</h4>
+<table>
+<tr><th>函数</th><th>拦截策略</th></tr>
+<tr><td><code>Fake_NtReadVirtualMemory</code></td><td>外部→保护进程: 填零返回；CE→升权目标: FAKE handle→PhysRead 或 trampoline</td></tr>
+<tr><td><code>Fake_NtWriteVirtualMemory</code></td><td>外部→保护进程: 阻止写入</td></tr>
+<tr><td><code>Fake_NtCreateThreadEx</code></td><td>阻止在保护进程中创建远程线程</td></tr>
+<tr><td><code>Fake_NtSuspendThread</code></td><td>阻止挂起保护进程线程</td></tr>
+<tr><td><code>Fake_NtResumeThread</code></td><td>阻止恢复保护进程线程</td></tr>
+<tr><td><code>Fake_NtGetContextThread</code></td><td>外部→保护进程线程: 清零 CONTEXT 中的 DR0-DR7 (隐藏硬件断点)</td></tr>
+<tr><td><code>Fake_NtSetContextThread</code></td><td>阻止外部设置保护进程的 RIP/DR 寄存器</td></tr>
+<tr><td><code>Fake_NtQueryInformationThread</code></td><td>隐藏保护进程线程的 OwnerPID</td></tr>
+<tr><td><code>Fake_NtSetInformationThread</code></td><td>拦截 ThreadHideFromDebugger（反调试手段）</td></tr>
+</table>
+
+<h4>Pass 1: 内核导出函数 (5 个)</h4>
+<table>
+<tr><th>函数</th><th>拦截策略</th></tr>
+<tr><td><code>Fake_PsLookupProcessByProcessId</code></td><td>外部查保护 PID→STATUS_INVALID_PARAMETER（阻止 PID→EPROCESS 转换）</td></tr>
+<tr><td><code>Fake_PsLookupThreadByThreadId</code></td><td>同上（阻止 TID→ETHREAD 转换）</td></tr>
+<tr><td><code>Fake_ObpRefByHandleWithTag</code></td><td>CE: DesiredAccess=0+KernelMode 绕过安全检查 + 升权 GrantedAccess=ALL_ACCESS；外部: 裁剪 VM_READ/WRITE/OPERATION；FAKE handle: 直接返回 EPROCESS</td></tr>
+<tr><td><code>Fake_MmCopyVirtualMemory</code></td><td>阻止跨进程内存拷贝涉及保护进程（CE 调用者透传）</td></tr>
+<tr><td><code>Fake_KeStackAttachProcess</code></td><td>外部 Attach 保护进程→重定向到 System 进程</td></tr>
+</table>
+
+<h4>Pass 2: Win32k SSSDT + win32kbase (4 个，需 csrss 上下文)</h4>
+<table>
+<tr><th>函数</th><th>拦截策略</th></tr>
+<tr><td><code>Fake_NtUserFindWindowEx</code></td><td>查找结果为保护窗口时返回下一个非保护窗口</td></tr>
+<tr><td><code>Fake_NtUserWindowFromPoint</code></td><td>屏幕坐标命中保护窗口时返回 NULL</td></tr>
+<tr><td><code>Fake_NtUserBuildHwndList</code></td><td>8 参数需 ASM 代理；从窗口列表中移除保护 HWND</td></tr>
+<tr><td><code>Fake_ValidateHwnd</code></td><td>保护窗口句柄→返回 NULL（win32kbase 内部导出）</td></tr>
+</table>
+
+<h4>Pass 1: 特殊 Hook (3 个)</h4>
+<table>
+<tr><th>函数</th><th>拦截策略</th></tr>
+<tr><td><code>Fake_EtwEventEnabled</code></td><td>保护进程 + 敏感 Provider→返回 FALSE（事件从未生成）</td></tr>
+<tr><td><code>Fake_NtDeviceIoControlFile</code></td><td>拦截 ACE 通过 AFD 套接字发送网络上报数据</td></tr>
+<tr><td><code>Fake_PspReferenceCidTableEntry</code></td><td>CID 表底层拦截（内部未导出，特征码扫描定位）</td></tr>
+</table>
+
+<div class="co i">
+<div class="co-t">两阶段 Hook 解析</div>
+Pass 1 在 System 进程上下文中解析 SSDT / ntdll / 内核导出函数。<br>
+Pass 2 通过 <code>KeStackAttachProcess(g_CsrssProcess)</code> 切换到 csrss.exe 上下文（最早的 GUI 进程），才能访问 win32k.sys 的 SSSDT 和 win32kbase.sys 的导出表。
+</div>
+
+<h3>7.6 ObpRefByHandleWithTag 句柄权限裁剪时序</h3>
+<div class="dia">
+<svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<defs><marker id="ob" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto"><path d="M0,0 L6,2.5 L0,5" fill="#888"/></marker></defs>
+<!-- Entry -->
+<rect x="30" y="10" width="820" height="30" rx="6" fill="rgba(124,92,255,.08)" stroke="#7c5cff"/>
+<text x="440" y="30" fill="#b388ff" font-size="12" font-weight="700" text-anchor="middle">Fake_ObpRefByHandleWithTag 入口</text>
+
+<!-- Decision 1 -->
+<rect x="30" y="55" width="250" height="70" rx="8" fill="rgba(0,212,170,.06)" stroke="#00d4aa"/>
+<text x="155" y="73" fill="#00d4aa" font-size="11" font-weight="600" text-anchor="middle">路径 A: 非 CE 调用者</text>
+<text x="155" y="88" fill="#4db6ac" font-size="9" text-anchor="middle">IsCallerProtected() == FALSE</text>
+<text x="155" y="103" fill="#4db6ac" font-size="9" text-anchor="middle">→ 直接透传原函数 (零开销)</text>
+<text x="155" y="118" fill="#9575cd" font-size="8" text-anchor="middle">解决: ACE 检测到 ObpRef 延迟→终止游戏</text>
+
+<!-- Decision 2 -->
+<rect x="310" y="55" width="250" height="70" rx="8" fill="rgba(255,107,107,.06)" stroke="#ff6b6b"/>
+<text x="435" y="73" fill="#ff6b6b" font-size="11" font-weight="600" text-anchor="middle">路径 B: FAKE handle</text>
+<text x="435" y="88" fill="#ef5350" font-size="9" text-anchor="middle">IsFakeHandle(Handle) == TRUE</text>
+<text x="435" y="103" fill="#ef5350" font-size="9" text-anchor="middle">→ LookupFakeHandle → EPROCESS</text>
+<text x="435" y="118" fill="#ef5350" font-size="9" text-anchor="middle">→ ObRefObj + GrantedAccess=ALL</text>
+
+<!-- Decision 3 -->
+<rect x="590" y="55" width="260" height="70" rx="8" fill="rgba(255,217,61,.06)" stroke="#ffd93d"/>
+<text x="720" y="73" fill="#ffd93d" font-size="11" font-weight="600" text-anchor="middle">路径 C: CE 真实句柄</text>
+<text x="720" y="88" fill="#ffc107" font-size="9" text-anchor="middle">IsCallerProtected() == TRUE</text>
+<text x="720" y="103" fill="#ffc107" font-size="9" text-anchor="middle">→ 原函数(DesiredAccess=0, KernelMode)</text>
+<text x="720" y="118" fill="#ffc107" font-size="9" text-anchor="middle">→ 升权目标: GrantedAccess=ALL_ACCESS</text>
+
+<!-- External path -->
+<rect x="30" y="145" width="820" height="55" rx="8" fill="rgba(179,136,255,.06)" stroke="#b388ff"/>
+<text x="440" y="163" fill="#b388ff" font-size="11" font-weight="600" text-anchor="middle">路径 D: 外部进程访问保护进程（反作弊降权）</text>
+<text x="440" y="180" fill="#9575cd" font-size="9" text-anchor="middle">GrantedAccess &= ~(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION)  // 进程句柄裁剪</text>
+<text x="440" y="195" fill="#9575cd" font-size="9" text-anchor="middle">GrantedAccess &= ~(THREAD_SUSPEND_RESUME | THREAD_TERMINATE | THREAD_GET_CONTEXT | THREAD_SET_CONTEXT)  // 线程句柄裁剪</text>
+
+<!-- Key insight box -->
+<rect x="30" y="215" width="820" height="90" rx="8" fill="var(--bg2)" stroke="var(--border)"/>
+<text x="50" y="238" fill="#e0e0ee" font-size="11" font-weight="700">核心设计原理 (对齐参考代码)</text>
+<text x="50" y="258" fill="#e0e0ee" font-size="10"><tspan fill="#ffd93d">DesiredAccess=0</tspan>: 绕过内核的 (GrantedAccess &amp; DesiredAccess) != DesiredAccess 访问检查</text>
+<text x="50" y="275" fill="#e0e0ee" font-size="10"><tspan fill="#ffd93d">KernelMode</tspan>: 绕过 UserMode 安全检查 (SeAccessCheck / ObpIncrementHandleCount)</text>
+<text x="50" y="292" fill="#e0e0ee" font-size="10"><tspan fill="#ff6b6b">两个必须同时改!</tspan> 只改 DesiredAccess → 内核态安全检查失败; 只改 AccessMode → GrantedAccess 检查失败</text>
+</svg>
+<div class="dia-cap">图 6 — ObpRefByHandleWithTag 四路分流。非 CE 零开销透传是 v22 修复的关键。</div>
+</div>
+
+<h3>7.7 NtQuerySystemInformation 过滤算法</h3>
+<div class="dia">
+<svg viewBox="0 0 880 280" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<!-- Process list linked-list filtering -->
+<text x="30" y="20" fill="#64b5f6" font-size="12" font-weight="700">SystemProcessInformation (class=5) — 链表过滤</text>
+
+<!-- Before -->
+<text x="30" y="45" fill="#dim" font-size="10">过滤前:</text>
+<rect x="30" y="50" width="110" height="35" rx="5" fill="rgba(100,181,246,.1)" stroke="#42a5f5"/>
+<text x="85" y="72" fill="#90caf9" font-size="9" text-anchor="middle">System (PID 4)</text>
+<line x1="140" y1="68" x2="160" y2="68" stroke="#666" marker-end="url(#ob)"/>
+<rect x="160" y="50" width="110" height="35" rx="5" fill="rgba(255,107,107,.15)" stroke="#ff6b6b" stroke-width="2"/>
+<text x="215" y="72" fill="#ff6b6b" font-size="9" font-weight="700" text-anchor="middle">CE (PID 1234) ★</text>
+<line x1="270" y1="68" x2="290" y2="68" stroke="#666" marker-end="url(#ob)"/>
+<rect x="290" y="50" width="110" height="35" rx="5" fill="rgba(100,181,246,.1)" stroke="#42a5f5"/>
+<text x="345" y="72" fill="#90caf9" font-size="9" text-anchor="middle">svchost (PID 820)</text>
+<line x1="400" y1="68" x2="420" y2="68" stroke="#666" marker-end="url(#ob)"/>
+<rect x="420" y="50" width="110" height="35" rx="5" fill="rgba(100,181,246,.1)" stroke="#42a5f5"/>
+<text x="475" y="72" fill="#90caf9" font-size="9" text-anchor="middle">game.exe (PID 5678)</text>
+<line x1="530" y1="68" x2="550" y2="68" stroke="#666" marker-end="url(#ob)"/>
+<rect x="550" y="50" width="80" height="35" rx="5" fill="rgba(100,181,246,.05)" stroke="#42a5f5" stroke-dasharray="3"/>
+<text x="590" y="72" fill="#90caf9" font-size="9" text-anchor="middle">...</text>
+
+<!-- After -->
+<text x="30" y="110" fill="#00d4aa" font-size="10">过滤后:</text>
+<rect x="30" y="115" width="110" height="35" rx="5" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/>
+<text x="85" y="137" fill="#4db6ac" font-size="9" text-anchor="middle">System (PID 4)</text>
+<line x1="140" y1="133" x2="290" y2="133" stroke="#00d4aa" stroke-width="1.5" marker-end="url(#ob)"/>
+<text x="215" y="125" fill="#00d4aa" font-size="8" text-anchor="middle">NextEntryOffset 增加</text>
+<rect x="290" y="115" width="110" height="35" rx="5" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/>
+<text x="345" y="137" fill="#4db6ac" font-size="9" text-anchor="middle">svchost (PID 820)</text>
+<line x1="400" y1="133" x2="420" y2="133" stroke="#00d4aa" marker-end="url(#ob)"/>
+<rect x="420" y="115" width="110" height="35" rx="5" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/>
+<text x="475" y="137" fill="#4db6ac" font-size="9" text-anchor="middle">game.exe (PID 5678)</text>
+
+<!-- Handle array filtering -->
+<text x="30" y="180" fill="#ffd93d" font-size="12" font-weight="700">SystemExtendedHandleInformation (class=64) — 数组压缩</text>
+<text x="30" y="205" fill="#dim" font-size="10">过滤前 (NumberOfHandles=5):</text>
+<rect x="30" y="210" width="80" height="30" rx="3" fill="rgba(100,181,246,.1)" stroke="#42a5f5"/><text x="70" y="230" fill="#90caf9" font-size="8" text-anchor="middle">PID=4</text>
+<rect x="115" y="210" width="80" height="30" rx="3" fill="rgba(255,107,107,.15)" stroke="#ff6b6b" stroke-width="2"/><text x="155" y="230" fill="#ff6b6b" font-size="8" font-weight="700" text-anchor="middle">PID=1234 ★</text>
+<rect x="200" y="210" width="80" height="30" rx="3" fill="rgba(100,181,246,.1)" stroke="#42a5f5"/><text x="240" y="230" fill="#90caf9" font-size="8" text-anchor="middle">PID=820</text>
+<rect x="285" y="210" width="80" height="30" rx="3" fill="rgba(255,107,107,.15)" stroke="#ff6b6b" stroke-width="2"/><text x="325" y="230" fill="#ff6b6b" font-size="8" font-weight="700" text-anchor="middle">PID=1234 ★</text>
+<rect x="370" y="210" width="80" height="30" rx="3" fill="rgba(100,181,246,.1)" stroke="#42a5f5"/><text x="410" y="230" fill="#90caf9" font-size="8" text-anchor="middle">PID=5678</text>
+
+<text x="30" y="260" fill="#00d4aa" font-size="10">过滤后 (NumberOfHandles=3):</text>
+<rect x="30" y="265" width="80" height="30" rx="3" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/><text x="70" y="285" fill="#4db6ac" font-size="8" text-anchor="middle">PID=4</text>
+<rect x="115" y="265" width="80" height="30" rx="3" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/><text x="155" y="285" fill="#4db6ac" font-size="8" text-anchor="middle">PID=820</text>
+<rect x="200" y="265" width="80" height="30" rx="3" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/><text x="240" y="285" fill="#4db6ac" font-size="8" text-anchor="middle">PID=5678</text>
+</svg>
+<div class="dia-cap">图 7 — 进程链表跳过 + 句柄数组前移压缩算法。反作弊枚举时完全看不到 CE 进程。</div>
+</div>
+
+<h3>7.8 进程创建回调禁用机制</h3>
+<p>反作弊通过 <code>PsSetCreateProcessNotifyRoutine</code> 注册回调，监控所有进程创建事件。禁用方法：将回调函数指针替换为空函数。</p>
+<pre><span class="cm">// 数据结构链:</span>
+PspCreateProcessNotifyRoutine[<span class="nm">64</span>]  <span class="cm">// 全局数组 (内核未导出)</span>
+  ↓ 每个元素是 EX_FAST_REF
+  ↓ 低 4 位是 RefCnt, 高位 &amp; ~0xF = 指针
+EX_CALLBACK_ROUTINE_BLOCK
+  ├── RundownProtect  <span class="cm">// 运行时保护 (防执行中释放)</span>
+  ├── Function        <span class="cm">// ★ 回调函数指针</span>
+  └── Context
+
+<span class="cm">// 禁用策略:</span>
+<span class="kw">for</span> (i = <span class="nm">0</span>; i < <span class="nm">64</span>; i++) {
+    PVOID ref = PspCreateProcessNotifyRoutine[i].Object;
+    <span class="kw">if</span> (!ref) <span class="kw">continue</span>;
+    PEX_CALLBACK_ROUTINE_BLOCK block = (PVOID)((ULONG_PTR)ref & ~<span class="nm">0xF</span>);
+    g_SavedCallbacks[i] = block->Function;  <span class="cm">// 保存原始</span>
+    block->Function = NoopCallback;          <span class="cm">// 替换为空函数</span>
+}
+
+<span class="cm">// ⚠️ 绝不能清零 EX_FAST_REF! 否则破坏引用计数 → BSOD 0x139</span>
+<span class="cm">// 恢复时: block->Function = g_SavedCallbacks[i];</span></pre>
+</section>
+
+<section id="s8">
+<span class="sn">Section 08</span>
+<h2 class="st">深度内核拦截 (DeepHook.cpp)</h2>
+<p>DeepHook.cpp（1996 行）通过特征码扫描定位 ntoskrnl 未导出函数。以下状态基于实际代码第 1820-1886 行。</p>
+<table>
+<tr><th>#</th><th>目标函数</th><th>状态</th><th>说明</th></tr>
+<tr><td>1</td><td><code>Ob(p)ReferenceObjectByHandleWithTag</code></td><td><span class="st-d on"></span>活跃</td><td>优先 ObpRef，动态跳过 SSDT 层已覆盖的</td></tr>
+<tr><td>2-3</td><td><code>ObfDeref / ObfDerefWithTag</code></td><td><span class="st-d off"></span>禁用</td><td>纯透传 + trampoline RIP-rel bug → #UD BSOD</td></tr>
+<tr><td>4</td><td><code>PspInsertThread</code></td><td><span class="st-d on"></span>活跃</td><td>拦截向保护进程注入线程</td></tr>
+<tr><td>5</td><td><code>PspCallThreadNotifyRoutines</code></td><td><span class="st-d on"></span>活跃</td><td>智能抑制远程线程创建通知</td></tr>
+<tr><td>6-9</td><td><code>PspExitThread / MmProtectVM / MiObtainVad / KiDispatchExc</code></td><td><span class="st-d off"></span>禁用</td><td>各有 trampoline / BSOD 问题</td></tr>
+<tr><td>10</td><td><code>KiStackAttachProcess</code></td><td><span class="st-d on"></span>活跃</td><td>重定向到 System 进程</td></tr>
+<tr><td>11</td><td><code>KiInsertQueueApc</code></td><td><span class="st-d on"></span>活跃</td><td>APC 注入防御</td></tr>
+<tr><td>12</td><td><code>MmGetPhysicalAddress</code></td><td><span class="st-d on"></span>活跃</td><td>伪造保护进程物理地址</td></tr>
+<tr><td>13</td><td><code>MmMapIoSpace</code></td><td><span class="st-d on"></span>活跃</td><td>拦截物理内存映射</td></tr>
+<tr><td>14</td><td><code>MmMapLockedPages</code></td><td><span class="st-d off"></span>禁用</td><td>MmProbeAndLockPages BSOD</td></tr>
+<tr><td>15</td><td><code>ExpLookupHandleTableEntry</code></td><td><span class="st-d on"></span>活跃</td><td>CID 表隐藏 + FAKE handle</td></tr>
+<tr><td>16</td><td><code>PspInsertProcess</code></td><td><span class="st-d on"></span>活跃</td><td>进程生命周期源头</td></tr>
+<tr><td>17</td><td><code>PspGetContextThreadInternal</code></td><td><span class="st-d off"></span>禁用</td><td>硬件断点隐藏</td></tr>
+</table>
+<p style="color:var(--dim);font-size:12px">实际活跃 <strong>9 个</strong>：ObpRef · PspInsertThread · PspCallThreadNotify · KiStackAttach · KiInsertQueueApc · MmGetPhysAddr · MmMapIoSpace · ExpLookup · PspInsertProcess</p>
+</section>
+
+<section id="s9">
+<span class="sn">Section 09</span>
+<h2 class="st">影子调试系统 (DebugApi.cpp)</h2>
+<p>DebugApi.cpp（3551 行，最大文件）实现完整影子调试：自定义 DEBUG_OBJECT 替代系统 DbgkDebugObjectType，池化句柄表（基址 0xDB000000），13 个 Fake 调试 API 函数，NPT 隐形断点（最多 64 个）。</p>
+<h3>13 个被替换的调试 API</h3>
+<table>
+<tr><th>分类</th><th>函数</th></tr>
+<tr><td>创建与管理 (4)</td><td>Fake_NtCreateDebugObject · Fake_NtSetInfoDebugObject · Fake_NtDebugActiveProcess · Fake_NtRemoveProcessDebug</td></tr>
+<tr><td>事件循环 (3)</td><td>Fake_NtWaitForDebugEvent · Fake_NtDebugContinue · Fake_DbgkpQueueMessage</td></tr>
+<tr><td>通知回调 (6)</td><td>Fake_DbgkForwardException · Fake_DbgkCreateThread · Fake_DbgkExitThread · Fake_DbgkExitProcess · Fake_DbgkMapViewOfSection · Fake_DbgkUnMapViewOfSection</td></tr>
+</table>
+
+<h3>9.2 DebugPort 隐藏机制</h3>
+<p>CE Windows Debugger 模式透传 NtDebugActiveProcess 后，系统会将真实 DebugObject 指针写入 <code>EPROCESS+0x578</code>（DebugPort）。ACE 直接读此偏移即可检测调试器。</p>
+<pre><span class="cm">// 修复方案 (DebugApi.cpp):</span>
+<span class="cm">// 透传后立即保存并清零, 仅在 CE 等待/继续调试事件时临时恢复</span>
+
+<span class="kw">#define</span> EPROCESS_DEBUGPORT_OFFSET  <span class="nm">0x578</span>  <span class="cm">// Win10 19041</span>
+
+<span class="ty">static</span> <span class="ty">VOID</span> <span class="fn">DbgHideDebugPort</span>(PEPROCESS Process) {
+    PVOID* pPort = (PVOID*)((PUCHAR)Process + <span class="nm">0x578</span>);
+    g_SavedDebugPort = *pPort;   <span class="cm">// 保存原始值</span>
+    *pPort = <span class="nm">NULL</span>;               <span class="cm">// 清零! ACE 读到 NULL</span>
+}
+
+<span class="cm">// NtWaitForDebugEvent / NtDebugContinue 执行前:</span>
+<span class="fn">DbgRestoreDebugPort</span>();   <span class="cm">// 临时恢复 → 让 Windows 调试子系统正常工作</span>
+<span class="cm">// 执行调试操作...</span>
+<span class="fn">DbgClearDebugPortAgain</span>(); <span class="cm">// 操作完毕立即再次清零</span></pre>
+<div class="co w">
+<div class="co-t">时序窗口风险</div>
+在 Restore → Clear 之间（约几十微秒），如果 ACE 恰好读取 DebugPort，会看到非 NULL 值。概率极低但理论上可能。完美方案是 NPT 分裂 DebugPort 所在的物理页（执行时看到真值，读取时看到零），但当前版本未实现。
+</div>
+
+<h3>9.3 NPT 隐形断点机制</h3>
+<div class="dia">
+<svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<!-- Two pages -->
+<rect x="30" y="20" width="350" height="80" rx="8" fill="rgba(0,212,170,.06)" stroke="#00d4aa" stroke-width="1.5"/>
+<text x="205" y="42" fill="#00d4aa" font-size="12" font-weight="700" text-anchor="middle">Original Page (读/写时可见)</text>
+<text x="205" y="62" fill="#4db6ac" font-size="10" text-anchor="middle">...48 89 5C 24 08 57 48 83...</text>
+<text x="205" y="80" fill="#4db6ac" font-size="9" text-anchor="middle">反作弊扫描: 原始指令，无 0xCC → 通过校验</text>
+
+<rect x="500" y="20" width="350" height="80" rx="8" fill="rgba(255,107,107,.06)" stroke="#ff6b6b" stroke-width="1.5"/>
+<text x="675" y="42" fill="#ff6b6b" font-size="12" font-weight="700" text-anchor="middle">Fake Page (执行时可见)</text>
+<text x="675" y="62" fill="#ef5350" font-size="10" text-anchor="middle">...<tspan font-weight="700" fill="#ff6b6b">CC</tspan> 89 5C 24 08 57 48 83...</text>
+<text x="675" y="80" fill="#ef5350" font-size="9" text-anchor="middle">CPU 执行: 命中 INT3 → #BP → VMCB 拦截</text>
+
+<!-- Flow -->
+<rect x="30" y="120" width="820" height="65" rx="6" fill="var(--bg2)" stroke="var(--border)"/>
+<text x="50" y="140" fill="#e0e0ee" font-size="10">① CPU 执行 FakePage 中的 0xCC → <tspan fill="#ff6b6b">#BP 异常在 VMCB 层拦截</tspan>（不进入 Guest IDT → ACE 的 VEH/SEH 无感知）</text>
+<text x="50" y="158" fill="#e0e0ee" font-size="10">② VMM 恢复原始字节 + 切回 OriginalPage + <tspan fill="#ffd93d">设置 TF (RFLAGS bit 8)</tspan> → 单步执行一条原始指令</text>
+<text x="50" y="176" fill="#e0e0ee" font-size="10">③ #DB (单步完成) → VMM 重新写入 0xCC + 切回 FakePage → <tspan fill="#00d4aa">断点事件投递到 CE</tspan>（spin-wait ≤50000 次 ≈1.75ms）</text>
+</svg>
+<div class="dia-cap">图 10 — NPT 隐形断点。Execute/Read 分离让反作弊扫描看到原始指令，CPU 执行看到 INT3。</div>
+</div>
+</section>
+
+<section id="s10">
+<span class="sn">Section 10</span>
+<h2 class="st">隐形内存操作 (HvMemory.cpp)</h2>
+<p>CPUID 0x41414150 触发 VMEXIT → VMM 在 Host 模式下遍历目标进程 Guest 页表（四级 VA→PA 翻译，使用 VmxMapPhys 零锁映射），直接在物理内存层面拷贝。零系统调用，零内核 API。</p>
+<h3>四级页表遍历算法</h3>
+<pre><span class="fn">TranslateGuestVaToPa</span>(GuestCr3, GuestVa):
+  PML4 索引 = (VA >> 39) & 0x1FF   <span class="cm">[bit 47:39]</span>
+  PDPT 索引 = (VA >> 30) & 0x1FF   <span class="cm">[bit 38:30]</span>
+  PD   索引 = (VA >> 21) & 0x1FF   <span class="cm">[bit 29:21]</span>
+  PT   索引 = (VA >> 12) & 0x1FF   <span class="cm">[bit 20:12]</span>
+  页内偏移  = VA & 0xFFF            <span class="cm">[bit 11:0]</span>
+
+  ① PML4E = VmxMapPhys(CR3 + idx×8) → if !Present → 0
+  ② PDPTE → if 1GB LargePage → PA = PFN<<30 | offset
+  ③ PDE   → if 2MB LargePage → PA = PFN<<21 | offset
+  ④ PTE   → PA = PFN<<12 | offset</pre>
+
+<h3>10.2 VMM 侧四级页表遍历 (VmxMapPhys 零锁映射)</h3>
+<div class="dia">
+<svg viewBox="0 0 880 230" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<!-- Four-level walk -->
+<rect x="30" y="10" width="140" height="50" rx="6" fill="rgba(179,136,255,.1)" stroke="#b388ff"/>
+<text x="100" y="30" fill="#b388ff" font-size="11" font-weight="600" text-anchor="middle">Guest CR3</text>
+<text x="100" y="46" fill="#9575cd" font-size="9" text-anchor="middle">EPROCESS+0x28</text>
+
+<line x1="170" y1="35" x2="200" y2="35" stroke="#888" marker-end="url(#ob)"/>
+
+<rect x="200" y="10" width="130" height="50" rx="6" fill="rgba(100,181,246,.1)" stroke="#64b5f6"/>
+<text x="265" y="28" fill="#64b5f6" font-size="10" font-weight="600" text-anchor="middle">PML4[idx]</text>
+<text x="265" y="44" fill="#42a5f5" font-size="8" text-anchor="middle">VmxMapPhys(SLOT_PML4)</text>
+
+<line x1="330" y1="35" x2="360" y2="35" stroke="#888" marker-end="url(#ob)"/>
+
+<rect x="360" y="10" width="130" height="50" rx="6" fill="rgba(100,181,246,.1)" stroke="#64b5f6"/>
+<text x="425" y="28" fill="#64b5f6" font-size="10" font-weight="600" text-anchor="middle">PDPT[idx]</text>
+<text x="425" y="44" fill="#42a5f5" font-size="8" text-anchor="middle">VmxMapPhys(SLOT_PDPT)</text>
+
+<line x1="490" y1="35" x2="520" y2="35" stroke="#888" marker-end="url(#ob)"/>
+
+<rect x="520" y="10" width="130" height="50" rx="6" fill="rgba(100,181,246,.1)" stroke="#64b5f6"/>
+<text x="585" y="28" fill="#64b5f6" font-size="10" font-weight="600" text-anchor="middle">PD[idx]</text>
+<text x="585" y="44" fill="#42a5f5" font-size="8" text-anchor="middle">VmxMapPhys(SLOT_PD)</text>
+
+<line x1="650" y1="35" x2="680" y2="35" stroke="#888" marker-end="url(#ob)"/>
+
+<rect x="680" y="10" width="130" height="50" rx="6" fill="rgba(100,181,246,.1)" stroke="#64b5f6"/>
+<text x="745" y="28" fill="#64b5f6" font-size="10" font-weight="600" text-anchor="middle">PT[idx]</text>
+<text x="745" y="44" fill="#42a5f5" font-size="8" text-anchor="middle">VmxMapPhys(SLOT_PT)</text>
+
+<!-- Result -->
+<line x1="745" y1="60" x2="745" y2="80" stroke="#00d4aa" marker-end="url(#ob)"/>
+<rect x="660" y="80" width="180" height="30" rx="6" fill="rgba(0,212,170,.1)" stroke="#00d4aa" stroke-width="2"/>
+<text x="750" y="100" fill="#00d4aa" font-size="11" font-weight="700" text-anchor="middle">物理地址 (PA)</text>
+
+<!-- Slot usage -->
+<rect x="30" y="130" width="820" height="85" rx="8" fill="var(--bg2)" stroke="var(--border)"/>
+<text x="50" y="150" fill="#e0e0ee" font-size="11" font-weight="700">VmxMapPhys 槽位串行复用</text>
+<text x="50" y="170" fill="#e0e0ee" font-size="10">每一级页表遍历：① <tspan fill="#64b5f6">VmxMapPhys(cpuId, SLOT_x, entryPA)</tspan> → 直接写 PTE + INVLPG → 得到 VA</text>
+<text x="50" y="188" fill="#e0e0ee" font-size="10">② 通过 VA 读取页表条目 → 提取下一级 PFN → ③ <tspan fill="#64b5f6">VmxUnmapPhys</tspan> → 恢复原始 PTE</text>
+<text x="50" y="206" fill="#9575cd" font-size="10">整个过程零 API 调用、零锁。SLOT_PML4 可以跨级复用（读完 PML4 后同一个槽位映射 PDPT 页）</text>
+</svg>
+<div class="dia-cap">图 11 — VMM 四级页表遍历。每级使用 VmxMapPhys 零锁映射物理页，读取条目后 Unmap。</div>
+</div>
+
+<h3>10.3 HvBatchRead 批量散射读取</h3>
+<p>CE 的 Memory Viewer 和 First Scan 需要读取大量不连续的内存区域。<code>HvBatchRead</code> 通过单次 CPUID VMEXIT 完成最多 512 条散射读取，大幅减少 VMEXIT 次数。</p>
+<table>
+<tr><th>字段</th><th>说明</th></tr>
+<tr><td>CPUID leaf</td><td><code>0x41414151</code></td></tr>
+<tr><td>HV_BATCH_CONTEXT (共享页)</td><td>TargetCr3 + EntryCount + EntriesPa + OutputPa</td></tr>
+<tr><td>HV_SCATTER_ENTRY[512]</td><td>每条: GuestVa + Size + OutputOffset + Status</td></tr>
+<tr><td>VMM 处理</td><td>逐条 TranslateGuestVaToPa → VmxMapPhys(SLOT_SRC) → 拷贝到 Output 缓冲区</td></tr>
+</table>
+</section>
+
+<section id="s11">
+<span class="sn">Section 11</span>
+<h2 class="st">无锁 PTE 映射池 (HvMapSlot.cpp)</h2>
+<p>VMEXIT 期间 IF=0，不能调用 MmMapIoSpace（锁）。解决：初始化时预分配连续内核内存 → 获取 PTE 地址 → VMEXIT 期间直接写 PTE + INVLPG。</p>
+<table>
+<tr><th>配置</th><th>值</th><th>说明</th></tr>
+<tr><td>每 CPU 槽位</td><td>8 (HV_SLOTS_PER_CPU)</td><td>0-3: 页表遍历 · 4-5: 物理拷贝 · 6-7: BatchRead</td></tr>
+<tr><td>PTE_BASE</td><td>动态获取</td><td>MmIsAddressValid 扫描 → MiGetPteAddress → CR3 PML4 自引用推导</td></tr>
+</table>
+</section>
+
+<section id="s12">
+<span class="sn">Section 12</span>
+<h2 class="st">ETW 事件抑制 (EtwSpoof.cpp)</h2>
+<p>方案 E：Hook EtwEventEnabled（2 参数，纯寄存器），对保护进程的 3 个敏感 Provider 返回 FALSE。</p>
+<table>
+<tr><th>Provider GUID</th><th>名称</th></tr>
+<tr><td><code>{D1D93EF7-E1F2-4F45-...}</code></td><td>Microsoft-Windows-Kernel-Memory</td></tr>
+<tr><td><code>{22FB2CD6-0E7B-422B-...}</code></td><td>Microsoft-Windows-Kernel-Process</td></tr>
+<tr><td><code>{EDD08927-9CC4-4E65-...}</code></td><td>Microsoft-Windows-Kernel-File</td></tr>
+</table>
+</section>
+
+<section id="s13">
+<span class="sn">Section 13</span>
+<h2 class="st">进程伪装 (Disguise.cpp)</h2>
+<p>DisguiseProcess 将 CE 进程伪装为 explorer.exe。修改层级：EPROCESS.ImageFileName → SeAuditProcessCreationInfo → PEB64.ProcessParameters → PEB32 (WOW64) → PEB_LDR_DATA 模块列表。</p>
+</section>
+
+<section id="s14">
+<span class="sn">Section 14</span>
+<h2 class="st">日志系统 (SvmLog.cpp)</h2>
+<p>环形缓冲区：256 条 × 512 字节/条 = 128KB。WriteIndex 原子递增（InterlockedIncrement），支持 ≤ DISPATCH_LEVEL。R3 通过 IOCTL_SVM_READ_LOG (0x0840) 500ms 轮询。双通道输出：DbgPrintEx + 环形缓冲区。</p>
+</section>
+
+<!-- ════════════════════════ §15 TRAMPOLINE ════════════════════════ -->
+<section id="s15">
+<span class="sn">Section 15</span>
+<h2 class="st">Trampoline 指令重定位</h2>
+<table>
+<tr><th>类型</th><th>原始</th><th>重定位</th><th>大小</th></tr>
+<tr><td>① CALL rel32</td><td><code>E8</code></td><td><code>FF 15 [RIP+2]</code> 间接调用</td><td>5→16B</td></tr>
+<tr><td>② JMP rel32/8</td><td><code>E9/EB</code></td><td><code>FF 25 [RIP+0]</code> 绝对跳转</td><td>5→14B</td></tr>
+<tr><td>③ Jcc</td><td><code>0F 8x / 7x</code></td><td>短 Jcc + <code>FF 25 [addr]</code></td><td>6→18B</td></tr>
+<tr><td>④a RIP-LEA</td><td><code>48 8D</code></td><td><code>MOV reg, imm64</code></td><td>7→10B</td></tr>
+<tr><td>④b RIP-MOV</td><td><code>48 8B</code></td><td><code>MOV reg, imm64</code> + <code>MOV reg, [reg]</code></td><td>7→13B+</td></tr>
+<tr><td>④c RIP 通用</td><td>其他 [RIP+disp]</td><td>push scratch + movabs + 重编码 + pop</td><td>可变</td></tr>
+<tr><td>⑤⑥ MOV CRn</td><td><code>0F 22/20</code></td><td>VMMCALL（VMM 模拟 CR 读写）</td><td>特殊</td></tr>
+<tr><td>⑦ 普通</td><td>—</td><td>原始字节复制</td><td>不变</td></tr>
+</table>
+
+<h3>15.2 CR 指令模拟 (MOV CRn → VMMCALL)</h3>
+<p>ntoskrnl 的某些函数开头包含 <code>MOV CR0, RAX</code> 或 <code>MOV RAX, CR3</code> 指令。这些指令在 Trampoline 中直接执行会触发 #GP（Guest 模式下 MOV CRn 被 SVM 拦截）。解决方案：将 MOV CRn 转为 VMMCALL，由 VMM 在 Host 模式下模拟。</p>
+<pre><span class="cm">// Trampoline 中的 MOV CR4, RCX 被替换为:</span>
+<span class="nm">50</span>                    <span class="cm">; push rax         — 保存 rax</span>
+<span class="nm">51</span>                    <span class="cm">; push rcx         — 保存 rcx (它就是值)</span>
+<span class="cm">; rcx 已经是要写入的值, 不需要 MOV</span>
+<span class="nm">B8 04 FE 41 41</span>       <span class="cm">; mov eax, 0x4141FE04  — VMMCALL_CR_WRITE_BASE | 4</span>
+<span class="nm">0F 01 D9</span>             <span class="cm">; vmmcall              — 触发 VMEXIT</span>
+<span class="nm">59</span>                    <span class="cm">; pop rcx</span>
+<span class="nm">58</span>                    <span class="cm">; pop rax</span>
+
+<span class="cm">// VMM 处理 (SVM.cpp VMEXIT_VMMCALL):</span>
+<span class="kw">if</span> ((leaf & <span class="nm">0xFFFFFF00</span>) == VMMCALL_CR_WRITE_BASE) {
+    <span class="ty">ULONG</span> crNum = leaf & <span class="nm">0xFF</span>;          <span class="cm">// = 4 (CR4)</span>
+    <span class="ty">UINT64</span> value = vpData->Guest_gpr.Rcx; <span class="cm">// 要写入的值</span>
+    vmcb->StateSaveArea.Cr4 = value;   <span class="cm">// 直接写 VMCB</span>
+}</pre>
+</section>
+
+<!-- ════════════════════════ §16 STABILITY ════════════════════════ -->
+<section id="s16">
+<span class="sn">Section 16</span>
+<h2 class="st">稳定性审计 · 代码清理报告</h2>
+<h3>🔴 严重</h3>
+<table>
+<tr><th>#</th><th>问题</th><th>位置</th><th>影响</th></tr>
+<tr><td>1</td><td><strong>VMEXIT Handler 中 DbgPrintEx</strong></td><td>SVM.cpp:716,729</td><td>spinlock 死等 → CLOCK_WATCHDOG_TIMEOUT (0x101)</td></tr>
+<tr><td>2</td><td><strong>硬编码 FakePage PA</strong></td><td>SVM.cpp:710,724</td><td>0x7C613000 每次重启后变化，无效但浪费</td></tr>
+<tr><td>3</td><td><strong>GetProcessCr3 未屏蔽 PCID/NOFLUSH</strong></td><td>HvMemory.cpp:388</td><td>bit 63 (NOFLUSH) → PML4 基址错误 → 页表遍历失败</td></tr>
+<tr><td>4</td><td><strong>ForcePagePresent 调被 Hook 的 KeStackAttachProcess</strong></td><td>HvMemory.cpp:400</td><td>KiStackAttachProcess trampoline 可能损坏 → 静默失败或 #UD</td></tr>
+</table>
+<h3>🟡 高级别</h3>
+<table>
+<tr><th>#</th><th>问题</th><th>位置</th></tr>
+<tr><td>5</td><td>EnsureHookCleanupLockInitialized 竞态（需 InterlockedCmpExchange）</td><td>Hook.cpp:42-48</td></tr>
+<tr><td>6</td><td>~11 个活跃 Hook VMEXIT 风暴 → GPU TDR / DPC Watchdog</td><td>全局</td></tr>
+<tr><td>7</td><td>g_nVMCB[64] 与 HV_MAX_CPU=256 不匹配</td><td>DrvMain/HvMemory</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ §17 IOCTL/CPUID ════════════════════════ -->
+
+<section id="s16b">
+<span class="sn">Section 16B</span>
+<h2 class="st">代码清理审计</h2>
+<p>以下垃圾代码已在清理版本中移除，共减少 ~134 行。</p>
+
+<h3>SVM.cpp: 1221 → 1125 行 (-96)</h3>
+<table>
+<tr><th>位置</th><th>内容</th><th>移除原因</th></tr>
+<tr><td>L24-25</td><td><code>g_ReadMemoryNpfCount / g_QueryMemoryNpfCount</code></td><td>未使用的调试计数器</td></tr>
+<tr><td>L43-64</td><td><code>ACE_TRACE_BUFFER</code> 结构体 + <code>g_AceTraceBuf</code> 全局变量</td><td>调试追踪功能，仅单次触发，占 640+ 字节全局内存</td></tr>
+<tr><td>L81-125</td><td><code>HvAceDeepTrace()</code> 函数</td><td>VMM 级 Guest 状态捕获，45 行。调试完成后不再需要</td></tr>
+<tr><td>L648-654</td><td><code>CPUID_HV_ACE_TRACE</code> handler</td><td>ACE 追踪 CPUID 入口，已无用</td></tr>
+<tr><td>L708-734</td><td>NPF-PROOF 硬编码 PA 块</td><td><span class="st-d bug"></span><strong>严重</strong>: 在 VMEXIT handler 中调用 <code>DbgPrintEx</code> → spinlock 死等 → CLOCK_WATCHDOG_TIMEOUT (0x101)。且物理地址 <code>0x7C613000</code> 每次重启后变化</td></tr>
+</table>
+
+<h3>DeepHook.cpp: 1996 → 1958 行 (-38)</h3>
+<table>
+<tr><th>位置</th><th>内容</th><th>移除原因</th></tr>
+<tr><td>L1014-1026</td><td><code>Fake_ObfDereferenceObject</code> / <code>WithTag</code></td><td>纯透传无过滤逻辑 + trampoline RIP-rel bug → #UD BSOD 0x1E</td></tr>
+<tr><td>L1083-1099</td><td><code>Fake_PspExitThread</code></td><td>纯监控无拦截，Hook 已禁用</td></tr>
+<tr><td>L1538-1570</td><td><code>#if 0</code> 块（返回 fake HANDLE_TABLE_ENTRY）</td><td>导致 BSOD，永久禁用</td></tr>
+</table>
+
+<h3>Hide.cpp: 未修改（保留注释作为设计文档）</h3>
+<table>
+<tr><th>位置</th><th>内容</th><th>建议</th></tr>
+<tr><td>L3327-3330</td><td><code>g_SavedFlink / g_SavedBlink / g_UnlinkedEntry</code></td><td>仅被注释掉的 HideProcessByDkom 引用，可安全移除</td></tr>
+<tr><td>L3332-3346</td><td><code>FindActiveProcessLinksOffset()</code></td><td>仅被死代码调用，可安全移除</td></tr>
+<tr><td>L3349-3398</td><td>注释掉的 <code>HideProcessByDkom</code></td><td>50 行注释代码，可移除</td></tr>
+<tr><td>L3543-3604</td><td>注释掉的 <code>DisableAllProcessCallbacks</code> 函数体</td><td>62 行注释代码。NPT Hook 已覆盖此功能</td></tr>
+<tr><td>分散</td><td>11 个 <code>s_v##...Once = 0</code> 诊断计数器</td><td>生产环境可移除，但不影响功能</td></tr>
+</table>
+
+<div class="co ok">
+<div class="co-t">清理效果</div>
+SVM.cpp 的 VMEXIT handler 中不再有任何 <code>DbgPrintEx</code> 调用，消除了 CLOCK_WATCHDOG_TIMEOUT (0x101) 蓝屏的主要触发源。
+DeepHook.cpp 移除了 3 个已知会导致 BSOD 的死函数定义，避免未来误恢复。
+</div>
+</section>
+
+<section id="s17">
+<span class="sn">Section 17</span>
+<h2 class="st">IOCTL / CPUID 协议</h2>
+<h3>IOCTL 编码分区</h3>
+<table>
+<tr><th>范围</th><th>模块</th><th>数量</th></tr>
+<tr><td>0x0800-0x0862</td><td>CE dbk64 原始 IOCTL</td><td>100+</td></tr>
+<tr><td>0x0810-0x0812</td><td>HvMemory</td><td>3 (Read/Write/GetModule)</td></tr>
+<tr><td>0x0820-0x0829</td><td>进程保护</td><td>8 (Protect/HWND/Elevate)</td></tr>
+<tr><td>0x0830-0x0838</td><td>DebugApi</td><td>9 (Register/Attach/Breakpoints)</td></tr>
+<tr><td>0x0840</td><td>SvmLog</td><td>1 (ReadLog)</td></tr>
+</table>
+<h3>CPUID 超级调用</h3>
+<table>
+<tr><th>Leaf (EAX)</th><th>ECX</th><th>功能</th></tr>
+<tr><td><code>0x40000000</code></td><td>—</td><td>厂商识别 → "VtDebugView "</td></tr>
+<tr><td><code>0x41414141</code></td><td>—</td><td>卸载 SVM (isExit=TRUE)</td></tr>
+<tr><td><code>0x41414142/43</code></td><td>—</td><td>安装/卸载所有 NPT Hook</td></tr>
+<tr><td><code>0x41414150</code></td><td>0x01-0x04</td><td>HvMemory: Read/Write/GetModuleBase/GetPEB</td></tr>
+<tr><td><code>0x41414151</code></td><td>—</td><td>HvBatchRead: 批量散射读取</td></tr>
+<tr><td><code>0x41414160</code></td><td>0x01-0x05</td><td>HvDebug: HW/SW 断点操作</td></tr>
+<tr><td><code>0x41414170</code></td><td>—</td><td>ACE 深度追踪 (Guest 状态捕获)</td></tr>
+</table>
+<h3>VMMCALL 命令</h3>
+<table>
+<tr><th>RAX 范围</th><th>功能</th></tr>
+<tr><td><code>0x4141FE00 + CrNum</code></td><td>CR 写入模拟（Trampoline 中 MOV CRn,GPR → VMMCALL）</td></tr>
+<tr><td><code>0x4141FD00 + CrNum</code></td><td>CR 读取模拟（Trampoline 中 MOV GPR,CRn → VMMCALL）</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ §18 HOOK_INDEX ════════════════════════ -->
+<section id="s18">
+<span class="sn">Section 18</span>
+<h2 class="st">HOOK_INDEX 完整枚举</h2>
+<table>
+<tr><th>索引</th><th>枚举名</th><th>分类</th></tr>
+<tr><td>0-11</td><td>NtQuerySysInfo · NtOpenProcess · NtQueryInfoProcess · NtQueryVM · NtDuplicateObject · NtGetNextProcess · NtGetNextThread · NtReadVM · NtWriteVM · NtProtectVM · NtTerminateProcess · NtCreateThreadEx</td><td>SSDT (12)</td></tr>
+<tr><td>12-16</td><td>NtSuspendThread · NtResumeThread · NtGetContextThread · NtSetContextThread · NtQueryInfoThread</td><td>线程保护 (5)</td></tr>
+<tr><td>17-22</td><td>PsLookupProcess · PsLookupThread · ObRefByHandle · MmCopyVM · PsGetNextProcessThread · KeStackAttachProcess</td><td>内核导出 (6)</td></tr>
+<tr><td>23-26</td><td>NtUserFindWindowEx · NtUserWindowFromPoint · NtUserBuildHwndList · ValidateHwnd</td><td>SSSDT (4)</td></tr>
+<tr><td>27</td><td>PspReferenceCidTableEntry</td><td>内部未导出</td></tr>
+<tr><td>28-40</td><td>NtCreateDebugObject ~ DbgkpQueueMessage (13 个)</td><td>DebugApi</td></tr>
+<tr><td>41-57</td><td>ObRefByHandleWithTag ~ PspGetContextInternal (17 个)</td><td>DeepHook</td></tr>
+<tr><td>58</td><td>EtwWrite (实际 hook EtwEventEnabled)</td><td>EtwSpoof</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ §19 BOOT/UNLOAD ════════════════════════ -->
+<section id="s19">
+<span class="sn">Section 19</span>
+<h2 class="st">启动与卸载流程</h2>
+
+<h3>19.1 启动时序图</h3>
+<div class="dia">
+<svg viewBox="0 0 880 520" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<defs><marker id="bt" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto"><path d="M0,0 L6,2.5 L0,5" fill="#888"/></marker></defs>
+<!-- Lifelines -->
+<text x="80" y="18" fill="#81c784" font-size="11" font-weight="700" text-anchor="middle">R3 Controller</text>
+<line x1="80" y1="24" x2="80" y2="510" stroke="#81c784" stroke-width="1" stroke-dasharray="3"/>
+<text x="250" y="18" fill="#ffd93d" font-size="11" font-weight="700" text-anchor="middle">SCM</text>
+<line x1="250" y1="24" x2="250" y2="510" stroke="#ffd93d" stroke-width="1" stroke-dasharray="3"/>
+<text x="430" y="18" fill="#64b5f6" font-size="11" font-weight="700" text-anchor="middle">DrvMain (R0)</text>
+<line x1="430" y1="24" x2="430" y2="510" stroke="#64b5f6" stroke-width="1" stroke-dasharray="3"/>
+<text x="610" y="18" fill="#ff6b6b" font-size="11" font-weight="700" text-anchor="middle">IPI Broadcast</text>
+<line x1="610" y1="24" x2="610" y2="510" stroke="#ff6b6b" stroke-width="1" stroke-dasharray="3"/>
+<text x="780" y="18" fill="#b388ff" font-size="11" font-weight="700" text-anchor="middle">VMM Host</text>
+<line x1="780" y1="24" x2="780" y2="510" stroke="#b388ff" stroke-width="1" stroke-dasharray="3"/>
+
+<!-- Phase 1: Service creation -->
+<line x1="80" y1="40" x2="240" y2="40" stroke="#888" marker-end="url(#bt)"/>
+<text x="160" y="36" fill="#ccc" font-size="9" text-anchor="middle">CreateService + StartService</text>
+<line x1="250" y1="55" x2="420" y2="55" stroke="#888" marker-end="url(#bt)"/>
+<text x="335" y="51" fill="#ccc" font-size="9" text-anchor="middle">调用 DriverEntry()</text>
+
+<!-- Phase 2: R0 init -->
+<rect x="370" y="65" width="120" height="115" rx="4" fill="rgba(100,181,246,.06)" stroke="#42a5f5" stroke-width="1"/>
+<text x="430" y="80" fill="#90caf9" font-size="9" text-anchor="middle">SvmLogInit()</text>
+<text x="430" y="95" fill="#90caf9" font-size="9" text-anchor="middle">IoCreateDevice</text>
+<text x="430" y="110" fill="#90caf9" font-size="9" text-anchor="middle">g_SystemCr3 = __readcr3()</text>
+<text x="430" y="125" fill="#90caf9" font-size="9" text-anchor="middle">HvInitSharedContext()</text>
+<text x="430" y="140" fill="#90caf9" font-size="9" text-anchor="middle">HvMapSlotInit(cpuCount)</text>
+<text x="430" y="155" fill="#90caf9" font-size="9" text-anchor="middle">每CPU: VCPU_CONTEXT+NPT</text>
+<text x="430" y="170" fill="#90caf9" font-size="9" text-anchor="middle">DbgInitialize()</text>
+
+<!-- Phase 3: SVM enter -->
+<line x1="430" y1="195" x2="600" y2="195" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#bt)"/>
+<text x="515" y="191" fill="#ff6b6b" font-size="9" text-anchor="middle">KeIpiGenericCall(Install)</text>
+
+<rect x="555" y="205" width="110" height="45" rx="4" fill="rgba(255,107,107,.06)" stroke="#ff6b6b"/>
+<text x="610" y="222" fill="#ef5350" font-size="9" text-anchor="middle">每个 CPU 核心:</text>
+<text x="610" y="237" fill="#ef5350" font-size="9" text-anchor="middle">InitSVMCORE → VMRUN</text>
+
+<line x1="665" y1="225" x2="770" y2="225" stroke="#b388ff" stroke-width="1.5" marker-end="url(#bt)"/>
+<text x="717" y="218" fill="#b388ff" font-size="8">进入虚拟化</text>
+
+<rect x="720" y="235" width="120" height="25" rx="4" fill="rgba(179,136,255,.1)" stroke="#b388ff"/>
+<text x="780" y="252" fill="#b388ff" font-size="9" text-anchor="middle">HostLoop 开始运行</text>
+
+<!-- Phase 4: Hook installation -->
+<rect x="370" y="275" width="120" height="95" rx="4" fill="rgba(100,181,246,.06)" stroke="#42a5f5"/>
+<text x="430" y="288" fill="#64b5f6" font-size="9" font-weight="600" text-anchor="middle">DelayedHookWorkItem:</text>
+<text x="430" y="305" fill="#90caf9" font-size="9" text-anchor="middle">PrepareAllNptHooks()</text>
+<text x="430" y="320" fill="#90caf9" font-size="9" text-anchor="middle">PrepareDeepHookRes()</text>
+<text x="430" y="335" fill="#90caf9" font-size="9" text-anchor="middle">PrepareDebugNptHook()</text>
+<text x="430" y="350" fill="#90caf9" font-size="9" text-anchor="middle">LinkTrampolineAddr()</text>
+<text x="430" y="365" fill="#90caf9" font-size="9" text-anchor="middle">EtwSpoofInit()</text>
+
+<line x1="430" y1="380" x2="600" y2="380" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#bt)"/>
+<text x="515" y="376" fill="#ff6b6b" font-size="9" text-anchor="middle">KeIpiGenericCall(Activate)</text>
+<line x1="610" y1="390" x2="770" y2="390" stroke="#b388ff" stroke-width="1.5" marker-end="url(#bt)"/>
+<text x="690" y="386" fill="#b388ff" font-size="8">PFN 替换 + TLB 刷新</text>
+
+<!-- Phase 5: Completion -->
+<rect x="370" y="410" width="120" height="35" rx="4" fill="rgba(100,181,246,.06)" stroke="#42a5f5"/>
+<text x="430" y="425" fill="#90caf9" font-size="9" text-anchor="middle">DisguiseProcess(CE)</text>
+<text x="430" y="438" fill="#90caf9" font-size="9" text-anchor="middle">DisableCallbacks()</text>
+
+<!-- R3 polling -->
+<line x1="80" y1="465" x2="80" y2="480" stroke="#81c784" stroke-width="2"/>
+<text x="85" y="478" fill="#a5d6a7" font-size="9">轮询 CPUID 0x40000000</text>
+<rect x="20" y="488" width="120" height="20" rx="4" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/>
+<text x="80" y="502" fill="#00d4aa" font-size="9" text-anchor="middle">"VtDebugView " ✓</text>
+</svg>
+<div class="dia-cap">图 8 — 完整启动时序。从 SCM 加载服务到所有 CPU 进入虚拟化再到 Hook 激活。</div>
+</div>
+<h3>启动流程（代码级）</h3>
+<pre><span class="cm">// DriverEntry → SvmInitSystemThread (系统线程)</span>
+① SvmLogInit()                    <span class="cm">// 日志初始化</span>
+② IoCreateDevice + SymbolicLink   <span class="cm">// 设备注册</span>
+③ g_SystemCr3 = __readcr3()       <span class="cm">// 保存 System CR3</span>
+④ HvInitSharedContext()           <span class="cm">// 分配共享页</span>
+⑤ HvMapSlotInit(cpuCount)         <span class="cm">// PTE 槽位池</span>
+⑥ 每 CPU: VCPU_CONTEXT + HostStack + NPT
+⑦ KeIpiGenericCall → InitSVMCORE → VMRUN  <span class="cm">// 进入虚拟化</span>
+⑧ DelayedHookWorkItem:
+   PrepareAllNptHooks + DeepHook + DebugApi
+   LinkTrampolineAddresses
+   KeIpiGenericCall → ActivateAllNptHooks   <span class="cm">// PFN 替换</span>
+⑨ EtwSpoofInit + DisguiseProcess
+<span class="cm">// R3 轮询 CPUID 0x40000000 → "VtDebugView " → 启动完成</span></pre>
+
+
+<h3>19.2 卸载时序图</h3>
+<div class="dia">
+<svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC',sans-serif" font-size="10">
+<defs><marker id="ul" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto"><path d="M0,0 L6,2.5 L0,5" fill="#888"/></marker></defs>
+<text x="80" y="18" fill="#81c784" font-size="11" font-weight="700" text-anchor="middle">R3</text>
+<line x1="80" y1="24" x2="80" y2="370" stroke="#81c784" stroke-width="1" stroke-dasharray="3"/>
+<text x="250" y="18" fill="#64b5f6" font-size="11" font-weight="700" text-anchor="middle">DrvMain</text>
+<line x1="250" y1="24" x2="250" y2="370" stroke="#64b5f6" stroke-width="1" stroke-dasharray="3"/>
+<text x="430" y="18" fill="#ffd93d" font-size="11" font-weight="700" text-anchor="middle">Worker Thread</text>
+<line x1="430" y1="24" x2="430" y2="370" stroke="#ffd93d" stroke-width="1" stroke-dasharray="3"/>
+<text x="610" y="18" fill="#ff6b6b" font-size="11" font-weight="700" text-anchor="middle">IPI</text>
+<line x1="610" y1="24" x2="610" y2="370" stroke="#ff6b6b" stroke-width="1" stroke-dasharray="3"/>
+<text x="780" y="18" fill="#b388ff" font-size="11" font-weight="700" text-anchor="middle">VMM</text>
+<line x1="780" y1="24" x2="780" y2="370" stroke="#b388ff" stroke-width="1" stroke-dasharray="3"/>
+
+<line x1="80" y1="40" x2="80" y2="55" stroke="#81c784" stroke-width="2"/>
+<text x="85" y="50" fill="#a5d6a7" font-size="9">KillProcess(CE)</text>
+<line x1="80" y1="60" x2="240" y2="60" stroke="#888" marker-end="url(#ul)"/>
+<text x="160" y="56" fill="#ccc" font-size="9" text-anchor="middle">SCM STOP</text>
+
+<line x1="250" y1="75" x2="250" y2="90" stroke="#42a5f5" stroke-width="2"/>
+<text x="260" y="86" fill="#90caf9" font-size="9">g_DriverUnloading = TRUE</text>
+
+<line x1="250" y1="100" x2="420" y2="100" stroke="#888" marker-end="url(#ul)"/>
+<text x="335" y="96" fill="#ccc" font-size="9" text-anchor="middle">等待退出</text>
+
+<rect x="370" y="110" width="120" height="55" rx="4" fill="rgba(255,217,61,.06)" stroke="#ffd93d"/>
+<text x="430" y="125" fill="#ffd93d" font-size="9" text-anchor="middle">RestoreCallbacks()</text>
+<text x="430" y="140" fill="#ffd93d" font-size="9" text-anchor="middle">RestoreByDkom()</text>
+<text x="430" y="155" fill="#ffd93d" font-size="9" text-anchor="middle">ClearAllDebuggedPids()</text>
+
+<line x1="430" y1="175" x2="600" y2="175" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#ul)"/>
+<text x="515" y="171" fill="#ff6b6b" font-size="9" text-anchor="middle">IpiUninstallHook</text>
+<line x1="610" y1="185" x2="770" y2="185" stroke="#b388ff" stroke-width="1" marker-end="url(#ul)"/>
+<text x="690" y="181" fill="#b388ff" font-size="8">恢复所有 NPT PTE</text>
+
+<line x1="430" y1="205" x2="420" y2="205" stroke="#ffd93d" stroke-width="2"/>
+<text x="440" y="214" fill="#ffd93d" font-size="9">CleanupAllNptHooks</text>
+
+<line x1="430" y1="230" x2="600" y2="230" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#ul)"/>
+<text x="515" y="226" fill="#ff6b6b" font-size="9" text-anchor="middle">IpiUnloadBroadcast</text>
+<line x1="610" y1="240" x2="770" y2="240" stroke="#b388ff" stroke-width="1" marker-end="url(#ul)"/>
+<text x="690" y="236" fill="#b388ff" font-size="8">CPUID 0x41414141</text>
+
+<rect x="720" y="250" width="120" height="35" rx="4" fill="rgba(179,136,255,.06)" stroke="#b388ff"/>
+<text x="780" y="265" fill="#b388ff" font-size="9" text-anchor="middle">isExit = TRUE</text>
+<text x="780" y="278" fill="#b388ff" font-size="9" text-anchor="middle">SvSwitchStack→IRETQ</text>
+
+<rect x="190" y="300" width="120" height="55" rx="4" fill="rgba(100,181,246,.06)" stroke="#42a5f5"/>
+<text x="250" y="315" fill="#90caf9" font-size="9" text-anchor="middle">ReleaseDriverRes()</text>
+<text x="250" y="330" fill="#90caf9" font-size="9" text-anchor="middle">HvFreeSharedCtx()</text>
+<text x="250" y="345" fill="#90caf9" font-size="9" text-anchor="middle">IoDeleteDevice()</text>
+
+<rect x="20" y="358" width="120" height="18" rx="3" fill="rgba(0,212,170,.1)" stroke="#00d4aa"/>
+<text x="80" y="371" fill="#00d4aa" font-size="9" text-anchor="middle">Hypervisor 已卸载 ✓</text>
+</svg>
+<div class="dia-cap">图 9 — 卸载时序。安全顺序：恢复回调 → 卸载 Hook → 退出虚拟化 → 释放资源。</div>
+</div>
+<h3>卸载流程（代码级）</h3>
+<pre><span class="cm">// R3: KillProcess(CE) → StopService(SvmDebug)</span>
+① g_DriverUnloading = TRUE
+② RestoreAllProcessCallbacks + RestoreProcessByDkom
+③ IpiUninstallHook → 恢复所有 NPT PTE (PFN→原始页)
+④ CleanupAllNptHooks → 释放 FakePage
+⑤ IpiUnloadBroadcast → CPUID 0x41414141 → isExit=TRUE
+⑥ SvSwitchStack → VMLOAD Guest → EFER.SVME=0 → <span class="kw">IRETQ</span>
+⑦ ReleaseDriverResources → 释放 HostStack/NPT/VCPU
+⑧ HvFreeSharedContext + SvmLogFree
+⑨ IoDeleteDevice + IoDeleteSymbolicLink</pre>
+</section>
+
+<!-- ════════════════════════ §20 FILES ════════════════════════ -->
+<section id="s20">
+<span class="sn">Section 20</span>
+<h2 class="st">文件清单（实际行数）</h2>
+<table>
+<tr><th>文件</th><th>行数</th><th>职责</th></tr>
+<tr><td><code>DebugApi.cpp</code></td><td>3551</td><td>影子调试系统（最大）：调试对象/事件队列/13 Fake/断点</td></tr>
+<tr><td><code>Hide.cpp</code></td><td>3605</td><td>进程保护 30+ Fake 函数、SSDT/SSSDT 解析</td></tr>
+<tr><td><code>DeepHook.cpp</code></td><td>1958 <span style="color:var(--accent2);font-size:10px">(-38)</span></td><td>特征码扫描引擎、9 个活跃深度 Hook</td></tr>
+<tr><td><code>SVM.cpp</code></td><td>1125 <span style="color:var(--accent2);font-size:10px">(-96)</span></td><td>VMCB 配置、VMEXIT 分派、CR 模拟</td></tr>
+<tr><td><code>Disguise.cpp</code></td><td>1122</td><td>进程伪装（PEB/LDR/ImageFileName）</td></tr>
+<tr><td><code>DrvMain.cpp</code></td><td>961</td><td>驱动入口、IOCTL 分发、SVM 初始化线程</td></tr>
+<tr><td><code>Hook.cpp</code></td><td>885</td><td>FakePage/Trampoline 构建、7 种指令重定位</td></tr>
+<tr><td><code>NPT.cpp</code></td><td>737</td><td>NPT 四级页表、大页拆分、PFN 替换</td></tr>
+<tr><td><code>HvMemory.cpp</code></td><td>516</td><td>CPUID 超级调用内存读写、VMM 侧页表遍历</td></tr>
+<tr><td><code>HvMapSlot.cpp</code></td><td>316</td><td>无锁 PTE 槽位池</td></tr>
+<tr><td><code>EtwSpoof.cpp</code></td><td>248</td><td>ETW EtwEventEnabled Hook</td></tr>
+<tr><td><code>SvmRun.asm</code></td><td>258</td><td>VMRUN 循环 / PUSHAQ/POPAQ / 栈切换</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════════
+     APPENDICES
+     ════════════════════════════════════════════════════════════════ -->
+
+<section id="appA">
+<span class="sn">附录 A</span>
+<h2 class="st">SVM 核心结构体</h2>
+
+<h3>A.1 VMCB — 虚拟机控制块 (Common.h)</h3>
+<p>4096 字节（一个物理页），VMRUN 以其物理地址为参数。</p>
+<pre><span class="kw">typedef struct</span> _VMCB {
+    VMCB_CONTROL_AREA ControlArea;       <span class="cm">// +0x000, 0x400 (1024B)</span>
+    VMCB_STATE_SAVE_AREA StateSaveArea;  <span class="cm">// +0x400, 0xC00 (3072B)</span>
+} VMCB;  <span class="cm">// 总 0x1000 (4096B)</span></pre>
+
+<h4>A.1.1 VMCB_CONTROL_AREA (0x000 - 0x3FF)</h4>
+<table class="struct-tbl">
+<tr><th>偏移</th><th>字段</th><th>类型</th><th>描述</th><th>本项目设置</th></tr>
+<tr><td>+0x000</td><td>InterceptCrRead</td><td>UINT16</td><td>CR 读取拦截位图</td><td>不拦截</td></tr>
+<tr><td>+0x002</td><td>InterceptCrWrite</td><td>UINT16</td><td>CR 写入拦截位图</td><td>不拦截 (通过 #GP)</td></tr>
+<tr><td>+0x008</td><td>InterceptException</td><td>UINT32</td><td>异常拦截位图</td><td>bit1(#DB)+bit3(#BP)+bit13(#GP)</td></tr>
+<tr><td>+0x00C</td><td>InterceptMisc1</td><td>UINT32</td><td>杂项拦截1</td><td>bit18(CPUID)</td></tr>
+<tr><td>+0x010</td><td>InterceptMisc2</td><td>UINT32</td><td>杂项拦截2</td><td>bit0(VMRUN)+bit1(VMMCALL)</td></tr>
+<tr><td>+0x058</td><td>GuestAsid</td><td>UINT32</td><td>地址空间 ID (≥1)</td><td>1</td></tr>
+<tr><td>+0x05C</td><td>TlbControl</td><td>UINT32</td><td>0=无操作, 1=全刷新</td><td>按需</td></tr>
+<tr><td>+0x070</td><td><strong>ExitCode</strong></td><td>UINT64</td><td>VMEXIT 原因码 (只读)</td><td>—</td></tr>
+<tr><td>+0x078</td><td><strong>ExitInfo1</strong></td><td>UINT64</td><td>VMEXIT 附加信息1</td><td>—</td></tr>
+<tr><td>+0x080</td><td><strong>ExitInfo2</strong></td><td>UINT64</td><td>VMEXIT 附加信息2</td><td>—</td></tr>
+<tr><td>+0x090</td><td>NpEnable</td><td>UINT64</td><td>bit0=1 启用 NPT</td><td>bit0=1</td></tr>
+<tr><td>+0x0A8</td><td><strong>EventInj</strong></td><td>UINT64</td><td>事件注入 (EVENTINJ)</td><td>按需</td></tr>
+<tr><td>+0x0B0</td><td><strong>NCr3</strong></td><td>UINT64</td><td>NPT CR3 (最核心字段)</td><td>vpData->NptCr3</td></tr>
+<tr><td>+0x0C0</td><td>VmcbClean</td><td>UINT64</td><td>缓存控制 (0=强制重读)</td><td>TLB 刷新时清零</td></tr>
+<tr><td>+0x0C8</td><td>NRip</td><td>UINT64</td><td>下一条指令 RIP</td><td>硬件填写</td></tr>
+</table>
+
+<h4>A.1.2 VMCB_STATE_SAVE_AREA (0x400 - 0xFFF)</h4>
+<table class="struct-tbl">
+<tr><th>偏移</th><th>字段</th><th>描述</th></tr>
+<tr><td>+0x400~0x49F</td><td>ES/CS/SS/DS/FS/GS</td><td>6 个段寄存器 (各 16B: Sel+Attr+Limit+Base)</td></tr>
+<tr><td>+0x4A0~0x4FF</td><td>GDTR/LDTR/IDTR/TR</td><td>4 个系统表寄存器</td></tr>
+<tr><td>+0x4CB</td><td>Cpl</td><td>当前特权级 (0/3)</td></tr>
+<tr><td>+0x4D0</td><td><strong>Efer</strong></td><td>EFER (bit12=SVME 必须为 1)</td></tr>
+<tr><td>+0x548</td><td>Cr4</td><td>控制寄存器 CR4</td></tr>
+<tr><td>+0x550</td><td><strong>Cr3</strong></td><td>Guest CR3（Guest 页表，非 NPT）</td></tr>
+<tr><td>+0x558</td><td>Cr0</td><td>控制寄存器 CR0</td></tr>
+<tr><td>+0x560</td><td>Dr7, Dr6</td><td>调试寄存器</td></tr>
+<tr><td>+0x570</td><td><strong>Rflags</strong></td><td>标志寄存器</td></tr>
+<tr><td>+0x578</td><td><strong>Rip</strong></td><td>Guest 指令指针</td></tr>
+<tr><td>+0x5D8</td><td><strong>Rsp</strong></td><td>Guest 栈指针</td></tr>
+<tr><td>+0x5F8</td><td><strong>Rax</strong></td><td>RAX（其余 GPR 在 GUEST_GPR 中）</td></tr>
+<tr><td>+0x608</td><td>LStar</td><td>SYSCALL 64 位入口 (KiSystemCall64)</td></tr>
+<tr><td>+0x620</td><td>KernelGsBase</td><td>SWAPGS 目标</td></tr>
+<tr><td>+0x648</td><td>Cr2</td><td>最近 #PF 线性地址</td></tr>
+</table>
+
+<h3>A.2 EVENTINJ — 事件注入 (Common.h)</h3>
+<table class="struct-tbl">
+<tr><th>Bit</th><th>字段</th><th>描述</th></tr>
+<tr><td>[7:0]</td><td>Vector</td><td>中断/异常向量号 (#GP=13, #BP=3)</td></tr>
+<tr><td>[10:8]</td><td>Type</td><td>0=外部中断, 2=NMI, 3=异常, 4=软中断</td></tr>
+<tr><td>[11]</td><td>ErrorCodeValid</td><td>1=ErrorCode 字段有效</td></tr>
+<tr><td>[31]</td><td>Valid</td><td>1=注入有效</td></tr>
+<tr><td>[63:32]</td><td>ErrorCode</td><td>异常错误码</td></tr>
+</table>
+
+<h3>A.3 GUEST_GPR — 通用寄存器快照 (Common.h)</h3>
+<table class="struct-tbl">
+<tr><th>偏移</th><th>字段</th><th>说明</th></tr>
+<tr><td>+0x00</td><td>Rax</td><td>与 VMCB.StateSaveArea.Rax 同步</td></tr>
+<tr><td>+0x08</td><td>Rbx</td><td></td></tr>
+<tr><td>+0x10</td><td>Rcx</td><td></td></tr>
+<tr><td>+0x18</td><td>Rdx</td><td></td></tr>
+<tr><td>+0x20~0x30</td><td>Rsi, Rdi, Rbp</td><td></td></tr>
+<tr><td>+0x38~0x70</td><td>R8 ~ R15</td><td></td></tr>
+</table>
+<p style="font-size:12px;color:var(--dim)">总 120 字节 (15×8)。VCPU_CONTEXT 有两份：Guest_gpr (+0x3000) 和 Hosts_gpr (+0x3078)。</p>
+
+<h3>A.4 VCPU_CONTEXT — per-CPU 虚拟化上下文 (SVM.h)</h3>
+<table class="struct-tbl">
+<tr><th>偏移</th><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>+0x0000</td><td>isExit</td><td>BOOLEAN</td><td>退出标志，TRUE 时 VMRUN 循环终止</td></tr>
+<tr><td>+0x1000</td><td>Guestvmcb</td><td>VMCB (4KB)</td><td>Guest VMCB — VMRUN 直接操作</td></tr>
+<tr><td>+0x2000</td><td>Hostvmcb</td><td>VMCB (4KB)</td><td>Host VMCB — VMSAVE/VMLOAD</td></tr>
+<tr><td>+0x3000</td><td>Guest_gpr</td><td>GUEST_GPR (120B)</td><td>Guest 通用寄存器快照</td></tr>
+<tr><td>+0x3078</td><td>Hosts_gpr</td><td>GUEST_GPR (120B)</td><td>Host 通用寄存器快照</td></tr>
+<tr><td>+0x30F0</td><td>GuestVmcbPa</td><td>UINT64</td><td>Guest VMCB 物理地址</td></tr>
+<tr><td>+0x30F8</td><td>HostVmcbPa</td><td>UINT64</td><td>Host VMCB 物理地址</td></tr>
+<tr><td>—</td><td>HostStackBase/Top</td><td>PVOID/UINT64</td><td>Host 独立栈</td></tr>
+<tr><td>—</td><td>ProcessorIndex</td><td>ULONG32</td><td>CPU 核心编号</td></tr>
+<tr><td>—</td><td>NptCr3</td><td>ULONG64</td><td>NPT 页表根物理地址</td></tr>
+<tr><td>—</td><td>SplitPtPages[4096]</td><td>PVOID[]</td><td>拆分后 PT 页 VA（与 SplitPtPas 对应）</td></tr>
+<tr><td>—</td><td>SplitPtPas[4096]</td><td>ULONG64[]</td><td>拆分后 PT 页 PA</td></tr>
+<tr><td>—</td><td>SplitPtCount</td><td>ULONG</td><td>已拆分大页数量</td></tr>
+<tr><td>—</td><td>ActiveHook</td><td>PVOID</td><td>当前正在执行的 Hook 上下文</td></tr>
+<tr><td>—</td><td>SuspendedHook</td><td>PVOID</td><td>被挂起的 Hook 上下文</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ APPENDIX B ════════════════════════ -->
+<section id="appB">
+<span class="sn">附录 B</span>
+<h2 class="st">NPT / Hook 结构体</h2>
+
+<h3>B.1 NPT_ENTRY — 嵌套页表条目 (NPT.h)</h3>
+<table class="struct-tbl">
+<tr><th>Bit</th><th>字段</th><th>描述</th></tr>
+<tr><td>0</td><td>Valid</td><td>存在位 (1=有效映射)</td></tr>
+<tr><td>1</td><td>Write</td><td>可写位 (0=只读，写入触发 #NPF)</td></tr>
+<tr><td>2</td><td>User</td><td>用户位</td></tr>
+<tr><td>7</td><td>LargePage</td><td>大页标志 (PD=2MB, PDPT=1GB)</td></tr>
+<tr><td>12-51</td><td>PageFrameNumber</td><td>物理页帧号 (PA = PFN << 12)</td></tr>
+<tr><td>63</td><td>NoExecute</td><td>NX 位 (1=禁止执行，执行触发 #NPF)</td></tr>
+</table>
+
+<h3>B.2 NPT_HOOK_CONTEXT — Hook 资源上下文 (Hook.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>IsUsed</td><td>BOOLEAN</td><td>槽位是否占用</td></tr>
+<tr><td>ResourcesReady</td><td>BOOLEAN</td><td>FakePage/Trampoline 全部就绪</td></tr>
+<tr><td>TargetAddress</td><td>PVOID</td><td>目标函数虚拟地址</td></tr>
+<tr><td>TargetPa</td><td>ULONG64</td><td>目标函数物理地址</td></tr>
+<tr><td>ProxyFunction</td><td>PVOID</td><td>替代函数 (Fake_Xxx)</td></tr>
+<tr><td>OriginalPageBase</td><td>PVOID</td><td>原始 4KB 页虚拟基址</td></tr>
+<tr><td>OriginalPagePa</td><td>ULONG64</td><td>原始物理页 PA（反作弊读取时指向此页）</td></tr>
+<tr><td>FakePage</td><td>PVOID</td><td>伪造页 VA（含 JMP 到 Proxy）</td></tr>
+<tr><td>FakePagePa</td><td>ULONG64</td><td>伪造页 PA（CPU 执行时指向此页）</td></tr>
+<tr><td>TrampolinePage</td><td>PVOID</td><td>跳板页（重定位后的原始指令 + JMP 回）</td></tr>
+<tr><td>StolenBytesLength</td><td>ULONG</td><td>被偷取的原始指令长度（≥14B）</td></tr>
+<tr><td>TrampolineLength</td><td>ULONG</td><td>跳板总长度</td></tr>
+</table>
+
+<h3>B.3 HV_MAP_SLOT / HV_MAP_POOL (HvMapSlot.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td colspan="3" style="color:var(--accent)">HV_MAP_SLOT</td></tr>
+<tr><td>Va</td><td>PVOID</td><td>固定虚拟地址（内核空间）</td></tr>
+<tr><td>Pte</td><td>PULONG64</td><td>该 VA 的 PTE 条目指针</td></tr>
+<tr><td>OrigPte</td><td>ULONG64</td><td>原始 PTE 值（初始化时保存）</td></tr>
+<tr><td colspan="3" style="color:var(--accent)">HV_MAP_POOL</td></tr>
+<tr><td>Slots[64][8]</td><td>HV_MAP_SLOT[][]</td><td>per-CPU 槽位矩阵</td></tr>
+<tr><td>PoolVa / PoolPa</td><td>PVOID / ULONG64</td><td>连续物理内存基址</td></tr>
+<tr><td>PteBase</td><td>ULONG64</td><td>Windows PTE_BASE（动态获取）</td></tr>
+<tr><td>Initialized</td><td>BOOLEAN</td><td>初始化完成标志</td></tr>
+</table>
+
+<h3>B.4 HANDLE_TABLE_ENTRY (DeepHook.h)</h3>
+<p>内核句柄表项，16 字节，ExpLookupHandleTableEntry 返回的就是这个结构。</p>
+<table class="struct-tbl">
+<tr><th>偏移</th><th>字段</th><th>Bits</th><th>描述</th></tr>
+<tr><td>+0x00</td><td>LowValue</td><td>64 位</td><td>完整 8 字节低值</td></tr>
+<tr><td></td><td>  Unlocked</td><td>bit 0</td><td>1=有效条目</td></tr>
+<tr><td></td><td>  RefCnt</td><td>bit 1-16</td><td>引用计数</td></tr>
+<tr><td></td><td>  Attributes</td><td>bit 17-19</td><td>OBJ_INHERIT 等</td></tr>
+<tr><td></td><td>  ObjectPointerBits</td><td>bit 20-63</td><td>44 位 = EPROCESS>>4 的低 44 位</td></tr>
+<tr><td>+0x08</td><td>HighValue</td><td>32 位</td><td></td></tr>
+<tr><td></td><td>  GrantedAccessBits</td><td>bit 0-24</td><td>25 位授权访问权限</td></tr>
+<tr><td>+0x0C</td><td>Spare2</td><td>32 位</td><td>保留</td></tr>
+</table>
+<pre><span class="cm">// 对象指针解码:</span>
+Object = (<span class="ty">LONGLONG</span>)(LowValue >> <span class="nm">16</span>) & ~<span class="nm">0xF</span>;
+<span class="cm">// 算术右移自动恢复内核地址高位符号扩展 0xFFFF...</span></pre>
+</section>
+
+<!-- ════════════════════════ APPENDIX C ════════════════════════ -->
+<section id="appC">
+<span class="sn">附录 C</span>
+<h2 class="st">进程保护结构体</h2>
+
+<h3>C.1 SYSTEM_PROCESS_INFORMATION (winApiDef.h)</h3>
+<p>NtQuerySystemInformation(SystemProcessInformation) 返回的链表节点。Fake 函数修改 NextEntryOffset 跳过保护进程。</p>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>过滤作用</th></tr>
+<tr><td>NextEntryOffset</td><td>ULONG</td><td>★ 修改此值跳过保护进程</td></tr>
+<tr><td>NumberOfThreads</td><td>ULONG</td><td></td></tr>
+<tr><td>ImageName</td><td>UNICODE_STRING</td><td>★ 进程名</td></tr>
+<tr><td>UniqueProcessId</td><td>HANDLE</td><td>★ IsProtectedPid() 检查此字段</td></tr>
+<tr><td>HandleCount</td><td>ULONG</td><td></td></tr>
+</table>
+
+<h3>C.2 SVM_HANDLE_ENTRY / SVM_HANDLE_INFO (winApiDef.h)</h3>
+<p>SystemHandleInformation (class=16) 旧版。</p>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>OwnerPid</td><td>USHORT</td><td>★ 16 位 PID（过滤关键）</td></tr>
+<tr><td>ObjTypeIdx</td><td>UCHAR</td><td>对象类型 (7=Process)</td></tr>
+<tr><td>Value</td><td>USHORT</td><td>句柄值</td></tr>
+<tr><td>ObjectPtr</td><td>PVOID</td><td>内核对象指针</td></tr>
+<tr><td>GrantedAcc</td><td>ULONG</td><td>访问权限</td></tr>
+</table>
+
+<h3>C.3 SVM_HANDLE_ENTRY_EX (winApiDef.h)</h3>
+<p>SystemExtendedHandleInformation (class=64) Vista+ 版本，PID 升级为 64 位。</p>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>ObjectPtr</td><td>PVOID</td><td>内核对象指针</td></tr>
+<tr><td>OwnerPid</td><td>ULONG_PTR</td><td>★ 64 位 PID</td></tr>
+<tr><td>Value</td><td>ULONG_PTR</td><td>句柄值</td></tr>
+<tr><td>GrantedAcc</td><td>ULONG</td><td>访问权限</td></tr>
+</table>
+
+<h3>C.4 PEB_LITE / RTL_USER_PROCESS_PARAMETERS_LITE (Hook.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>伪装用途</th></tr>
+<tr><td colspan="3" style="color:var(--accent)">PEB_LITE</td></tr>
+<tr><td>BeingDebugged</td><td>UCHAR</td><td>★ 影子调试确保保持 0</td></tr>
+<tr><td>Ldr</td><td>PVOID</td><td>★ PEB_LDR_DATA 指针（模块列表）</td></tr>
+<tr><td>ProcessParameters</td><td>PRTL_USER_PROCESS_PARAMETERS_LITE</td><td>★ 进程参数指针</td></tr>
+<tr><td colspan="3" style="color:var(--accent)">RTL_USER_PROCESS_PARAMETERS_LITE</td></tr>
+<tr><td>ImagePathName</td><td>UNICODE_STRING</td><td>★ 伪装为 explorer.exe 路径</td></tr>
+<tr><td>CommandLine</td><td>UNICODE_STRING</td><td>★ 伪装为 explorer.exe 命令行</td></tr>
+</table>
+
+<h3>C.5 ETW_REG_ENTRY / ETW_GUID_ENTRY (EtwSpoof.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td colspan="3" style="color:var(--accent)">ETW_REG_ENTRY</td></tr>
+<tr><td>RegList</td><td>LIST_ENTRY</td><td>+0x00 链表节点</td></tr>
+<tr><td>GuidEntry</td><td>PETW_GUID_ENTRY</td><td>+0x10 → Provider GUID</td></tr>
+<tr><td colspan="3" style="color:var(--accent)">ETW_GUID_ENTRY</td></tr>
+<tr><td>GuidList</td><td>LIST_ENTRY</td><td>+0x00</td></tr>
+<tr><td>RefCount</td><td>LONG</td><td>+0x10</td></tr>
+<tr><td>Guid</td><td>GUID</td><td>+0x18 ← 目标字段</td></tr>
+</table>
+<pre><span class="cm">// RegHandle 解码: Entry = (PETW_REG_ENTRY)(RegHandle & ~0xF)</span>
+<span class="cm">// Provider GUID: Entry->GuidEntry->Guid</span></pre>
+</section>
+
+<!-- ════════════════════════ APPENDIX D ════════════════════════ -->
+<section id="appD">
+<span class="sn">附录 D</span>
+<h2 class="st">调试系统结构体</h2>
+
+<h3>D.1 DEBUG_OBJECT (DebugApi.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>EventsPresent</td><td>KEVENT</td><td>有事件时置信号态</td></tr>
+<tr><td>Mutex</td><td>FAST_MUTEX</td><td>保护 EventList</td></tr>
+<tr><td>EventList</td><td>LIST_ENTRY</td><td>调试事件链表头</td></tr>
+<tr><td>Flags</td><td>ULONG (位域)</td><td>bit0: DebuggerInactive · bit1: KillProcessOnExit</td></tr>
+</table>
+
+<h3>D.2 DEBUG_EVENT (DebugApi.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>EventList</td><td>LIST_ENTRY</td><td>链表节点</td></tr>
+<tr><td>ContinueEvent</td><td>KEVENT</td><td>DebugContinue 时唤醒</td></tr>
+<tr><td>ClientId</td><td>CLIENT_ID</td><td>来源 PID + TID</td></tr>
+<tr><td>Process</td><td>PEPROCESS</td><td>来源进程</td></tr>
+<tr><td>Thread</td><td>PETHREAD</td><td>来源线程</td></tr>
+<tr><td>Flags</td><td>ULONG</td><td>READ / INACTIVE / NOWAIT / RELEASE</td></tr>
+<tr><td>ApiMsg</td><td>DBGKM_APIMSG</td><td>调试消息体 (7 种类型联合体)</td></tr>
+</table>
+
+<h3>D.3 DBGKM_APIMSG (DebugApi.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>h</td><td>PORT_MESSAGE_LITE</td><td>LPC 消息头（兼容）</td></tr>
+<tr><td>ApiNumber</td><td>DBGKM_APINUMBER</td><td>★ 消息类型 (0-6)</td></tr>
+<tr><td>ReturnedStatus</td><td>NTSTATUS</td><td>处理结果</td></tr>
+<tr><td>u.Exception</td><td>DBGKM_EXCEPTION</td><td>ApiNumber=0: 异常</td></tr>
+<tr><td>u.CreateThread</td><td>DBGKM_CREATE_THREAD</td><td>ApiNumber=1: 线程创建</td></tr>
+<tr><td>u.CreateProcess</td><td>DBGKM_CREATE_PROCESS</td><td>ApiNumber=2: 进程创建</td></tr>
+<tr><td>u.ExitThread</td><td>DBGKM_EXIT_THREAD</td><td>ApiNumber=3: 线程退出</td></tr>
+<tr><td>u.ExitProcess</td><td>DBGKM_EXIT_PROCESS</td><td>ApiNumber=4: 进程退出</td></tr>
+<tr><td>u.LoadDll</td><td>DBGKM_LOAD_DLL</td><td>ApiNumber=5: DLL 加载</td></tr>
+<tr><td>u.UnloadDll</td><td>DBGKM_UNLOAD_DLL</td><td>ApiNumber=6: DLL 卸载</td></tr>
+</table>
+
+<h3>D.4 NPT_BREAKPOINT (DebugApi.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>IsActive</td><td>BOOLEAN</td><td>断点是否激活</td></tr>
+<tr><td>TargetPid</td><td>ULONG64</td><td>目标进程 PID</td></tr>
+<tr><td>TargetCr3</td><td>ULONG64</td><td>目标 CR3</td></tr>
+<tr><td>VirtualAddress</td><td>ULONG64</td><td>断点虚拟地址</td></tr>
+<tr><td>PhysicalAddress</td><td>ULONG64</td><td>物理页基址 (4KB 对齐)</td></tr>
+<tr><td>PageOffset</td><td>ULONG</td><td>页内偏移 (VA & 0xFFF)</td></tr>
+<tr><td>OriginalByte</td><td>UCHAR</td><td>被 0xCC 替换的原始字节</td></tr>
+<tr><td>HookSlotIndex</td><td>LONG</td><td>g_HookList 槽位索引 (-1=未分配)</td></tr>
+<tr><td>IsSingleStepping</td><td>BOOLEAN</td><td>正在单步恢复中</td></tr>
+</table>
+
+<h3>D.5 HV_DEBUG_CONTEXT (DebugApi.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>Command</td><td>ULONG</td><td>HV_DBG_SET_HW_BP / REMOVE / SET_SW_BP ...</td></tr>
+<tr><td>TargetCr3</td><td>ULONG64</td><td>目标进程 CR3</td></tr>
+<tr><td>Address</td><td>ULONG64</td><td>断点地址</td></tr>
+<tr><td>DrIndex</td><td>ULONG</td><td>DR 寄存器索引 (0-3)</td></tr>
+<tr><td>Type</td><td>ULONG</td><td>0=执行, 1=写, 2=IO, 3=读写</td></tr>
+<tr><td>Length</td><td>ULONG</td><td>0=1B, 1=2B, 2=8B, 3=4B</td></tr>
+<tr><td>OriginalByte</td><td>UCHAR</td><td>软件断点原始字节（输出）</td></tr>
+<tr><td>Status</td><td>volatile LONG</td><td>0=成功, 1=待处理, 负=错误</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ APPENDIX E ════════════════════════ -->
+<section id="appE">
+<span class="sn">附录 E</span>
+<h2 class="st">CE 桥接结构体</h2>
+
+<h3>E.1 HV_RW_CONTEXT — 共享上下文 (HvMemory.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>TargetCr3</td><td>ULONG64</td><td>目标进程 CR3 (KPROCESS+0x28)</td></tr>
+<tr><td>SourceVa</td><td>ULONG64</td><td>目标进程中的虚拟地址</td></tr>
+<tr><td>DestPa</td><td>ULONG64</td><td>内核缓冲区物理地址</td></tr>
+<tr><td>Size</td><td>ULONG64</td><td>传输字节数</td></tr>
+<tr><td>IsWrite</td><td>ULONG64</td><td>0=读, 1=写</td></tr>
+<tr><td>Status</td><td>volatile LONG</td><td>0=成功, 1=待处理, 负=错误</td></tr>
+</table>
+
+<h3>E.2 HV_BATCH_CONTEXT — 批量读取上下文 (HvMemory.cpp)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>TargetCr3</td><td>ULONG64</td><td>目标 CR3</td></tr>
+<tr><td>EntryCount</td><td>ULONG</td><td>散射条目数 (≤512)</td></tr>
+<tr><td>TotalOutputSize</td><td>ULONG</td><td>输出缓冲区总大小</td></tr>
+<tr><td>EntriesPa</td><td>ULONG64</td><td>HV_SCATTER_ENTRY 数组 PA</td></tr>
+<tr><td>OutputPa</td><td>ULONG64</td><td>输出缓冲区 PA</td></tr>
+<tr><td>SuccessCount</td><td>ULONG</td><td>成功读取条目数</td></tr>
+<tr><td>Status</td><td>volatile LONG</td><td>操作结果</td></tr>
+</table>
+
+<h3>E.3 HV_SCATTER_ENTRY (HvMemory.cpp)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>GuestVa</td><td>ULONG64</td><td>目标虚拟地址</td></tr>
+<tr><td>Size</td><td>ULONG</td><td>读取大小</td></tr>
+<tr><td>OutputOffset</td><td>ULONG</td><td>输出缓冲区偏移</td></tr>
+<tr><td>Status</td><td>ULONG</td><td>单条结果</td></tr>
+</table>
+
+<h3>E.4 HV_MEMORY_REQUEST — R3→R0 内存请求 (HvMemory.h)</h3>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>描述</th></tr>
+<tr><td>TargetPid</td><td>ULONG64</td><td>目标进程 PID</td></tr>
+<tr><td>Address</td><td>ULONG64</td><td>目标虚拟地址</td></tr>
+<tr><td>Size</td><td>ULONG64</td><td>读写字节数</td></tr>
+<tr><td>BufferAddress</td><td>ULONG64</td><td>用户态缓冲区地址</td></tr>
+</table>
+
+<h3>E.5 KLDR_DATA_TABLE_ENTRY — 内核模块链表项 (Hook.h)</h3>
+<p>驱动隐藏 (HideDriver) 通过 DKOM 摘除 InLoadOrderLinks 节点。</p>
+<table class="struct-tbl">
+<tr><th>字段</th><th>类型</th><th>说明</th></tr>
+<tr><td>InLoadOrderLinks</td><td>LIST_ENTRY</td><td>★ DKOM: Prev->Flink=Next; Next->Blink=Prev</td></tr>
+<tr><td>DllBase</td><td>PVOID</td><td>模块加载基地址</td></tr>
+<tr><td>EntryPoint</td><td>PVOID</td><td>DriverEntry 地址</td></tr>
+<tr><td>SizeOfImage</td><td>ULONG</td><td>★ HideDriver 清零此字段</td></tr>
+<tr><td>FullDllName</td><td>UNICODE_STRING</td><td>完整路径</td></tr>
+<tr><td>BaseDllName</td><td>UNICODE_STRING</td><td>短文件名</td></tr>
+</table>
+</section>
+
+<!-- ════════════════════════ APPENDIX F ════════════════════════ -->
+<section id="appF">
+<span class="sn">附录 F</span>
+<h2 class="st">枚举常量速查</h2>
+
+<h3>F.1 SVM_STATUS (Common.h)</h3>
+<table>
+<tr><th>值</th><th>枚举名</th><th>含义</th></tr>
+<tr><td>0</td><td>SVM_ALLOWED</td><td>SVM 可用</td></tr>
+<tr><td>1</td><td>SVM_NOT_AVAIL</td><td>CPU 不支持 SVM</td></tr>
+<tr><td>2</td><td>SVM_DISABLED_BY_BIOS</td><td>BIOS 禁用</td></tr>
+<tr><td>3</td><td>SVM_DISABLED_WITH_KEY</td><td>密钥锁定</td></tr>
+</table>
+
+<h3>F.2 DBGKM_APINUMBER (DebugApi.h)</h3>
+<table>
+<tr><th>值</th><th>枚举</th><th>触发时机</th></tr>
+<tr><td>0</td><td>DbgKmExceptionApi</td><td>异常 (断点/访问违例)</td></tr>
+<tr><td>1</td><td>DbgKmCreateThreadApi</td><td>新线程创建</td></tr>
+<tr><td>2</td><td>DbgKmCreateProcessApi</td><td>调试附加首个事件</td></tr>
+<tr><td>3</td><td>DbgKmExitThreadApi</td><td>线程退出</td></tr>
+<tr><td>4</td><td>DbgKmExitProcessApi</td><td>进程退出</td></tr>
+<tr><td>5</td><td>DbgKmLoadDllApi</td><td>DLL 加载</td></tr>
+<tr><td>6</td><td>DbgKmUnloadDllApi</td><td>DLL 卸载</td></tr>
+</table>
+
+<h3>F.3 SYSTEM_INFORMATION_CLASS 过滤策略</h3>
+<table>
+<tr><th>值</th><th>名称</th><th>策略</th></tr>
+<tr><td>5</td><td>SystemProcessInformation</td><td>遍历链表，摘除保护进程节点</td></tr>
+<tr><td>16</td><td>SystemHandleInformation</td><td>遍历数组，移除保护进程句柄 (16位PID)</td></tr>
+<tr><td>64</td><td>SystemExtendedHandleInformation</td><td>遍历数组，移除保护进程句柄 (64位PID)</td></tr>
+</table>
+
+<h3>F.4 NPT 权限类型</h3>
+<table>
+<tr><th>宏</th><th>值</th><th>含义</th></tr>
+<tr><td>NPT_PERM_READ_ONLY</td><td>1</td><td>只读（Write=0, NX=1），执行触发 #NPF</td></tr>
+<tr><td>NPT_PERM_EXECUTE</td><td>2</td><td>可执行（Write=0, NX=0），写入触发 #NPF</td></tr>
+<tr><td>NPT_PERM_NOT_PRESENT</td><td>3</td><td>不存在（Valid=0），任何访问触发 #NPF</td></tr>
+</table>
+</section>
+
+</div><!-- /ct -->
+
+<footer>
+<p><strong>Hyper-Vanguard (SvmDebug)</strong> 系统设计文档 v2.2</p>
+<p>作者: yewilliam · 2026/04 · 基于实际源码审查修订</p>
+<p style="margin-top:.8rem">16 个内联 SVG 图（含 3 个时序图 + 4 个流程图） · 59 Hook 点索引 · 30 个 Fake 函数完整清单 · 6 个附录 (40+ 结构体) · 稳定性审计 · 代码清理报告</p>
+</footer>
+
+</body>
+</html>

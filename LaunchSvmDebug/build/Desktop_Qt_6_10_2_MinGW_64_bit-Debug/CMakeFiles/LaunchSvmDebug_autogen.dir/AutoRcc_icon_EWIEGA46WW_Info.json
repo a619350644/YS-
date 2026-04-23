@@ -1,0 +1,25 @@
+{
+	"BUILD_DIR" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/LaunchSvmDebug_autogen",
+	"CMAKE_BINARY_DIR" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug",
+	"CMAKE_CURRENT_BINARY_DIR" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug",
+	"CMAKE_CURRENT_SOURCE_DIR" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug",
+	"CMAKE_SOURCE_DIR" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug",
+	"CROSS_CONFIG" : false,
+	"GENERATOR" : "MinGW Makefiles",
+	"INCLUDE_DIR" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/LaunchSvmDebug_autogen/include",
+	"INPUTS" : 
+	[
+		"C:/Users/yejinzhao/Documents/LaunchSvmDebug/Gemini_Generated_Image_lheh4tlheh4tlheh.png"
+	],
+	"LOCK_FILE" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/CMakeFiles/LaunchSvmDebug_autogen.dir/AutoRcc_icon_EWIEGA46WW_Lock.lock",
+	"MULTI_CONFIG" : false,
+	"OPTIONS" : [ "--no-zstd", "-name", "icon" ],
+	"OUTPUT_CHECKSUM" : "EWIEGA46WW",
+	"OUTPUT_NAME" : "qrc_icon.cpp",
+	"RCC_EXECUTABLE" : "C:/Qt/6.10.2/mingw_64/bin/rcc.exe",
+	"RCC_LIST_OPTIONS" : [ "--list" ],
+	"SETTINGS_FILE" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/CMakeFiles/LaunchSvmDebug_autogen.dir/AutoRcc_icon_EWIEGA46WW_Used.txt",
+	"SOURCE" : "C:/Users/yejinzhao/Documents/LaunchSvmDebug/icon.qrc",
+	"USE_BETTER_GRAPH" : true,
+	"VERBOSITY" : 0
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Document Version="2">
+    <Protection InputFileName="yeshen.exe" Options="889800" VMCodeSectionName=".YSVMP">
+        <Messages />
+        <Folders />
+        <Procedures>
+            <Procedure MapAddress="EntryPoint" Options="0" CompilationType="2" />
+        </Procedures>
+        <Objects />
+    </Protection>
+    <DLLBox>
+        <Folders />
+    </DLLBox>
+    <Script />
+    <LicenseManager ProductCode="b2djMygKUSY=" Algorithm="RSA" Bits="2048" PublicExp="AAEAAQ==" PrivateExp="q6XohBzMJlB6wnAPLDccXtVC/vz99BJ/fQnfSmuqiR2u5foc2YZ+k12Gv4air8ODHc3fQx1Ah5hXG/43t0e9I7vpkO0mUyMUKvwxAymhBrv3e5PuBAiwtGVdUr9w7UPSeRocjlFWpWPiGeaSD8JAGSjaz2XnDxhvFxXjRmOM8BU/wAmZNKRykjEDq7EN9s3cgc1fJuZrk19cyXDH2+4lzQEB+F/2294o0pvW+leFataqhJR6Wb60deaqbUhSrgaKTb6ZRGbd10zJaH/cVH5iG0AmgQNxPW9TH59DahdPmLzukBAGypaQdTs+/V+ySdD8eioR+KSpQSliMwd6G8ZovQ==" Modulus="9jx2sgLQgS1vL5tp00jx+VGGklUDAP6Ossu2+cTAxJM9cQNlEeZY6r8EC8w2evdeqze2FT2QjKHvvYEIQFN+72cHfyeyfiUJLGY1n2uM/nQQEYwSFpNBWXvu2oh3zwdg4rl6FnsjgLkYTTLlrolpEdGz9fCgVeOUYs7Xe2PbmNi8KCwNYb9WxEEmfWA32fc2QRwSfPYQmbvp7hMPeuTDPwFEHnBYmPUQ7rgKnOUa1yjCIn5LNk0dDSyijGkyS3c31zBSUL1FrZPI8fe8v/7ewQwOGuI2uXCM3ncIsJUuyCXcsieqGBCokIS3hSOptthcVM8p0RFa0OvWqSoisO+6NQ==" />
+</Document>
